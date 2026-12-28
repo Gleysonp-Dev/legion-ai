@@ -108,6 +108,7 @@ node ~/.legion/bin/council.js ask "Postgres or DynamoDB here?"
 - They answer in a strict format; Legion merges duplicates, ranks by severity and computes a consensus (approve / changes / reject).
 - The author has the final word: each finding is **fixed or rejected with a reason**. Reports are saved in `~/.legion/council/`.
 - Uses the AI tools you already have installed and logged in — each review spends tokens on that tool.
+- **What leaves your machine:** the diff (or plan/question) goes to the reviewer's provider. Known secret formats (API keys, tokens, private keys, passwords, credential URLs) are redacted before sending, and sensitive files (`.env`, keys, credentials) are withheld entirely — the report says what was redacted. Redaction is best-effort, not a guarantee: don't put real secrets in code or plans.
 
 Example verdict (real run, Claude reviewing a change made by Codex):
 

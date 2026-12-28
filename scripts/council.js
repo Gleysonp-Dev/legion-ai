@@ -13,6 +13,9 @@
  *
  * Reviewers run in read-only mode: codex `--sandbox read-only`, claude with only Read/Grep/Glob,
  * gemini headless (tools needing approval are refused). Zero dependencies, Node 18+.
+ * Privacy: known secret formats are redacted from the diff/plan/question before
+ * sending, and sensitive files (.env, keys, credentials) are withheld entirely.
+ * Redaction is best-effort — the diff still goes to the reviewer's provider.
  */
 'use strict';
 const fs = require('fs');
@@ -154,20 +157,117 @@ function git(args, cwd) {
   return r.status === 0 ? r.stdout : '';
 }
 
+/* ---------- secret redaction ----------
+ * The diff/plan/question is sent to another vendor's AI. Redact known secret
+ * formats before anything leaves this machine. Best-effort, deliberately
+ * narrow: commit hashes and UUIDs must survive untouched. */
+
+const PLACEHOLDER = /^(?:\[?redacted\]?|x{3,}|\*{3,}|<[^>]*>|\$\{[^}]*\}|process\.env\b|os\.environ\b|your[-_ ]|example|placeholder|changeme|null|undefined|true|false)/i;
+
+const SECRET_PATTERNS = [
+  ['private-key', /-----BEGIN [A-Z ]*PRIVATE KEY-----[\s\S]*?-----END [A-Z ]*PRIVATE KEY-----/g, () => '[REDACTED:private-key]'],
+  ['bearer-token', /\b(Bearer\s+)[A-Za-z0-9._~+/=-]{10,}/g, (m, p1) => p1 + '[REDACTED:bearer-token]'],
+  ['url-credentials', /(\b[a-z][a-z0-9+.-]*:\/\/[^/\s:@]+:)([^/\s@]+)(@)/gi, (m, p1, p2, p3) => PLACEHOLDER.test(p2) ? m : p1 + '[REDACTED:url-credentials]' + p3],
+  ['api-key', /\b(?:sk-(?:proj-|ant-|live-)?[A-Za-z0-9_-]{16,}|sk_live_[A-Za-z0-9]{16,}|rk_live_[A-Za-z0-9]{16,}|AIza[0-9A-Za-z_-]{30,}|glpat-[A-Za-z0-9_-]{16,}|npm_[A-Za-z0-9]{30,}|SG\.[A-Za-z0-9_-]{16,}\.[A-Za-z0-9_-]{16,})/g, () => '[REDACTED:api-key]'],
+  ['github-token', /\b(?:gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,})/g, () => '[REDACTED:github-token]'],
+  ['aws-access-key', /\b(?:AKIA|ASIA)[0-9A-Z]{16}\b/g, () => '[REDACTED:aws-access-key]'],
+  ['slack-token', /\bxox[baprs]-[A-Za-z0-9-]{10,}/g, () => '[REDACTED:slack-token]'],
+  ['jwt', /\beyJ[A-Za-z0-9_-]{8,}\.eyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}/g, () => '[REDACTED:jwt]'],
+  // key = value / "key": "value" for secret-looking names; keep the name, hide the value.
+  ['secret-assignment', /(\b(?:api[_-]?key|apikey|secret|client[_-]?secret|access[_-]?token|auth[_-]?token|refresh[_-]?token|password|passwd|pwd|private[_-]?key)\b["']?\s*[:=]\s*["']?)([^\s"',;}\]]+)/gi,
+    (m, p1, p2) => PLACEHOLDER.test(p2) ? m : p1 + '[REDACTED:secret-assignment]']
+];
+
+function redactSecrets(text) {
+  let out = String(text == null ? '' : text);
+  const byType = {};
+  let total = 0;
+  for (const [type, re, fn] of SECRET_PATTERNS) {
+    out = out.replace(re, (...a) => {
+      const r = fn(...a);
+      if (r !== a[0]) { byType[type] = (byType[type] || 0) + 1; total++; }
+      return r;
+    });
+  }
+  return { text: out, total, byType };
+}
+
+// Files that must never be shown to a reviewer, by name.
+function isSensitivePath(p) {
+  const norm = String(p || '').replace(/\\/g, '/').replace(/^\.\//, '');
+  const base = norm.split('/').pop() || '';
+  if (/(^|\/)\.aws\//.test(norm)) return true;
+  return /^\.env(\..*)?$/i.test(base)
+    || /\.(pem|key|p12|pfx|keystore|jks)$/i.test(base)
+    || /^id_(rsa|dsa|ecdsa|ed25519)(\..*)?$/i.test(base)
+    || /^credentials(\..*)?$/i.test(base)
+    || /^\.(npmrc|netrc|pgpass)$/i.test(base)
+    || /^service[-_]?account.*\.json$/i.test(base);
+}
+
+// Redact a whole diff: sensitive files lose their body entirely, the rest
+// goes through the pattern redaction.
+function redactDiff(diff) {
+  const sections = String(diff || '').split(/(?=^diff --git )/m);
+  let total = 0;
+  const byType = {};
+  const out = sections.map(sec => {
+    const head = sec.match(/^diff --git a\/(.+?) b\/(.+)$/m);
+    const file = head ? head[2].trim() : null;
+    if (file && isSensitivePath(file)) {
+      total++; byType['sensitive-file'] = (byType['sensitive-file'] || 0) + 1;
+      const header = sec.split('\n').filter(l => /^(diff --git|index |--- |\+\+\+ |new file|deleted file|similarity|rename )/.test(l)).join('\n');
+      return header + '\n[REDACTED:sensitive-file — body withheld from reviewers]\n';
+    }
+    const r = redactSecrets(sec);
+    total += r.total;
+    for (const [k, v] of Object.entries(r.byType)) byType[k] = (byType[k] || 0) + v;
+    return r.text;
+  });
+  return { text: out.join(''), total, byType };
+}
+
+// Redactions from the most recent prompt build, for the user-facing report.
+let lastRedactions = { total: 0, byType: {}, withheldFiles: 0 };
+function noteRedactions(r, withheldFiles) {
+  lastRedactions.total += r.total;
+  for (const [k, v] of Object.entries(r.byType)) lastRedactions.byType[k] = (lastRedactions.byType[k] || 0) + v;
+  if (withheldFiles) lastRedactions.withheldFiles += withheldFiles;
+}
+function redactionNote() {
+  const parts = [];
+  if (lastRedactions.total) parts.push(`${lastRedactions.total} secret(s) redacted before sending (${Object.entries(lastRedactions.byType).map(([k, v]) => `${k}×${v}`).join(', ')})`);
+  if (lastRedactions.withheldFiles) parts.push(`${lastRedactions.withheldFiles} sensitive untracked file(s) withheld`);
+  return parts.join('; ');
+}
+
 function buildReviewPrompt({ cwd, base, focus, host }) {
+  lastRedactions = { total: 0, byType: {}, withheldFiles: 0 };
   const inRepo = git(['rev-parse', '--is-inside-work-tree'], cwd).trim() === 'true';
   if (!inRepo) throw new Error('council review needs a git repository (run it inside your project).');
-  const status = git(['status', '--short'], cwd);
+  const rawStatus = git(['status', '--short'], cwd);
+  const status = rawStatus.split('\n').filter(Boolean).map(line => {
+    const p = line.slice(3).split(' -> ').pop().replace(/^"|"$/g, '');
+    return isSensitivePath(p) ? line.slice(0, 3) + '[sensitive file withheld]' : line;
+  }).join('\n');
   let diff = base ? git(['diff', base], cwd) : git(['diff', 'HEAD'], cwd);
   if (!diff.trim() && !base) diff = git(['show', '--stat', '--patch', 'HEAD'], cwd); // nothing uncommitted: review the last commit
-  const untracked = git(['ls-files', '--others', '--exclude-standard'], cwd).split('\n').filter(Boolean).slice(0, 50);
+  const allUntracked = git(['ls-files', '--others', '--exclude-standard'], cwd).split('\n').filter(Boolean);
+  const untracked = allUntracked.filter(f => !isSensitivePath(f)).slice(0, 50);
+  const withheld = allUntracked.length - allUntracked.filter(f => !isSensitivePath(f)).length;
   if (!diff.trim() && !untracked.length) throw new Error('nothing to review: no changes found.');
   let truncated = false;
   if (diff.length > MAX_DIFF) { diff = diff.slice(0, MAX_DIFF); truncated = true; }
+  const red = redactDiff(diff);
+  diff = red.text;
+  noteRedactions(red, withheld);
+  const safeFocus = focus ? redactSecrets(focus) : null;
+  if (safeFocus) noteRedactions(safeFocus);
+  const note = redactionNote();
   return `You are an independent senior reviewer on the Legion council.
 Another AI${host ? ` (${host})` : ''} produced the changes below in this repository. Review them critically for correctness, security, missing or weak tests, unmet requirements, and maintainability.
-You may read files in the repository to understand context (read-only). Never edit files or run commands that change anything.
-${focus ? `\nWhat matters most for this change: ${focus}\n` : ''}
+You may read files in the repository to understand context (read-only) — except sensitive files (.env, keys, credentials), which are withheld on purpose. Never edit files or run commands that change anything.
+${safeFocus ? `\nWhat matters most for this change: ${safeFocus.text}\n` : ''}${note ? `\nPrivacy: ${note}. [REDACTED:...] markers are not code defects.\n` : ''}
 ${JSON_SPEC}
 
 ## git status
@@ -181,24 +281,33 @@ ${diff}
 }
 
 function buildPlanPrompt({ file, focus, host }) {
-  const text = fs.readFileSync(file, 'utf8').slice(0, MAX_DIFF);
+  lastRedactions = { total: 0, byType: {}, withheldFiles: 0 };
+  const raw = fs.readFileSync(file, 'utf8').slice(0, MAX_DIFF);
+  const red = redactSecrets(raw);
+  noteRedactions(red);
+  const safeFocus = focus ? redactSecrets(focus) : null;
+  if (safeFocus) noteRedactions(safeFocus);
+  const note = redactionNote();
   return `You are an independent senior reviewer on the Legion council.
 Another AI${host ? ` (${host})` : ''} wrote the plan below. Challenge it before anyone builds it: wrong assumptions, missing requirements, risks, simpler alternatives, wrong order of work.
-You may read repository files for context (read-only). Never edit anything.
-${focus ? `\nWhat matters most: ${focus}\n` : ''}
+You may read repository files for context (read-only) — except sensitive files (.env, keys, credentials), which are withheld on purpose. Never edit anything.
+${safeFocus ? `\nWhat matters most: ${safeFocus.text}\n` : ''}${note ? `\nPrivacy: ${note}. [REDACTED:...] markers are not plan defects.\n` : ''}
 ${JSON_SPEC}
 
 ## Plan (${path.basename(file)})
-${text}
+${red.text}
 `;
 }
 
 function buildAskPrompt({ question }) {
+  lastRedactions = { total: 0, byType: {}, withheldFiles: 0 };
+  const red = redactSecrets(question);
+  noteRedactions(red);
   return `You are one of several independent experts on the Legion council giving a second opinion.
-Answer the question below on your own, with your reasoning and the main risks. You may read files in the current directory for context (read-only). Never edit anything.
+Answer the question below on your own, with your reasoning and the main risks. You may read files in the current directory for context (read-only) — except sensitive files (.env, keys, credentials), which are withheld on purpose. Never edit anything.
 Reply in under 300 words. End with one line: "Confidence: high|medium|low".
 
-Question: ${question}
+Question: ${red.text}
 `;
 }
 
@@ -248,6 +357,7 @@ const ICON = { approve: '✅', changes: '🟡', reject: '⛔', 'no-verdict': '�
 
 function renderReview(mode, merged, meta) {
   const out = [`# Legion Council — ${mode}`, '', `**Consensus: ${ICON[merged.consensus]} ${merged.consensus}** · reviewers: ${merged.reviews.map(r => r.label).join(', ') || 'none'}${meta.host ? ` · author: ${meta.host}` : ''}`, ''];
+  if (meta.redactions) out.push(`_Privacy: ${meta.redactions}._`, '');
   out.push('| Reviewer | Verdict | Summary | Time |', '|---|---|---|---|');
   for (const r of merged.reviews) {
     const v = r.parsed ? `${ICON[r.parsed.verdict] || ''} ${r.parsed.verdict}` : r.ok ? '❔ unparsed' : '⚠️ failed';
@@ -324,13 +434,15 @@ async function main(argv) {
     prompt = buildAskPrompt({ question }); mode = 'ask';
   } else throw new Error(`unknown command: ${cmd}`);
 
+  const redactions = redactionNote();
+  if (redactions) process.stderr.write(`Legion Council: ${redactions}.\n`);
   if (mem) mem.logEvent('council-start', { mode, reviewers: list, host });
   process.stderr.write(`Legion Council: asking ${list.join(', ')} (read-only)…\n`);
   const results = await Promise.all(list.map(k => runReviewer(k, prompt, opts)));
 
   let markdown, data;
-  if (mode === 'ask') { markdown = renderAsk(question, results); data = { mode, host, question, results }; }
-  else { const merged = merge(results); markdown = renderReview(mode, merged, { host }); data = { mode, host, consensus: merged.consensus, findings: merged.findings, reviews: merged.reviews.map(r => ({ key: r.key, ok: r.ok, error: r.error, ms: r.ms, parsed: r.parsed })) }; }
+  if (mode === 'ask') { markdown = renderAsk(redactSecrets(question).text, results); data = { mode, host, question: redactSecrets(question).text, redactions: lastRedactions, results }; }
+  else { const merged = merge(results); markdown = renderReview(mode, merged, { host, redactions }); data = { mode, host, consensus: merged.consensus, findings: merged.findings, redactions: lastRedactions, reviews: merged.reviews.map(r => ({ key: r.key, ok: r.ok, error: r.error, ms: r.ms, parsed: r.parsed })) }; }
   const file = saveReport(mode, markdown, data);
   const failed = (data.reviews || data.results || []).filter(r => !r.ok).map(r => `${r.key}: ${r.error || 'failed'}`);
   if (mem) mem.logEvent('council-end', { mode, reviewers: list, consensus: data.consensus || null, findings: (data.findings || []).length, failed, file });
@@ -339,4 +451,4 @@ async function main(argv) {
 }
 
 if (require.main === module) main(process.argv.slice(2)).catch(e => { console.error('Legion Council: ' + e.message); process.exitCode = 1; });
-module.exports = { parseVerdict, merge, buildReviewPrompt, buildPlanPrompt, renderReview, pickReviewers, REVIEWERS };
+module.exports = { parseVerdict, merge, buildReviewPrompt, buildPlanPrompt, buildAskPrompt, renderReview, pickReviewers, REVIEWERS, redactSecrets, redactDiff, isSensitivePath, redactionNote, get lastRedactions() { return lastRedactions; } };

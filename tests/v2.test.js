@@ -77,6 +77,71 @@ test('council review runs reviewers read-only with a fake CLI', () => {
   assert.ok(fs.existsSync(out.report));
 });
 
+test('council redacts known secret formats before sending', () => {
+  const secrets = [
+    'sk-proj-abcdefghijklmnopqrstuvwxyz0123456789',
+    'ghp_abcdefghijklmnopqrstuvwxyz0123456789',
+    'AKIAIOSFODNN7EXAMPLE',
+    'xoxb-123456789012-abcdefghijkl',
+    'eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjM0NTY3ODkwIn0.signaturepart123',
+    'postgres://app:s3cr3tpass@db.internal:5432/prod',
+    'Bearer abcdefghijklmnopqrstuvwxyz012345'
+  ];
+  const r = council.redactSecrets(secrets.join('\n'));
+  for (const s of secrets) assert.ok(!r.text.includes(s.split(':').pop().split('@')[0].slice(0, 20)) || !r.text.includes(s), `leaked: ${s.slice(0, 12)}…`);
+  assert.ok(!r.text.includes('s3cr3tpass'));
+  assert.ok(r.total >= 7, `expected >=7 redactions, got ${r.total}`);
+  const assign = council.redactSecrets('api_key = "live-value-123456"\npassword: hunter2hunter2');
+  assert.ok(!assign.text.includes('live-value-123456') && !assign.text.includes('hunter2hunter2'));
+  const key = council.redactSecrets('-----BEGIN RSA PRIVATE KEY-----\nMIIBsecretmaterial\n-----END RSA PRIVATE KEY-----');
+  assert.ok(!key.text.includes('MIIBsecretmaterial'));
+});
+
+test('council redaction leaves hashes, UUIDs and placeholders alone', () => {
+  const clean = [
+    'commit 6fadfe4b8c1d2e3f4a5b6c7d8e9f0a1b2c3d4e5f',
+    'id 550e8400-e29b-41d4-a716-446655440000',
+    'api_key = process.env.API_KEY',
+    'password: <your-password>',
+    'token = "${TOKEN}"'
+  ].join('\n');
+  const r = council.redactSecrets(clean);
+  assert.strictEqual(r.total, 0, r.text);
+  assert.strictEqual(r.text, clean);
+});
+
+test('council review prompt withholds .env and redacts secrets in the diff', () => {
+  const repo = fs.mkdtempSync(path.join(os.tmpdir(), 'legion-secret-'));
+  const git = (...a) => spawnSync('git', a, { cwd: repo, encoding: 'utf8' });
+  git('init', '-q');
+  fs.writeFileSync(path.join(repo, 'app.js'), 'const a = 1;\n');
+  fs.writeFileSync(path.join(repo, '.env'), 'DATABASE_URL=postgres://app:topsecretpw@db/prod\n');
+  git('add', 'app.js');
+  git('-c', 'user.name=t', '-c', 'user.email=t@t', '-c', 'commit.gpgsign=false', 'commit', '-qm', 'init');
+  fs.writeFileSync(path.join(repo, 'app.js'), 'const key = "sk-proj-abcdefghijklmnopqrstuvwxyz0123456789";\n');
+  fs.writeFileSync(path.join(repo, 'notes.txt'), 'hello\n');
+  const prompt = council.buildReviewPrompt({ cwd: repo, host: 'claude' });
+  assert.ok(!prompt.includes('sk-proj-abcdefghijklmnopqrstuvwxyz'), 'api key leaked into prompt');
+  assert.ok(!prompt.includes('topsecretpw'), '.env content leaked into prompt');
+  assert.ok(!/## New untracked files[\s\S]*\.env/.test(prompt), '.env listed for reviewers');
+  assert.match(prompt, /notes\.txt/);
+  assert.match(prompt, /redacted before sending/);
+  assert.ok(council.lastRedactions.total >= 1 && council.lastRedactions.withheldFiles >= 1);
+});
+
+test('council plan and ask prompts redact secrets too', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'legion-plan-'));
+  const file = path.join(dir, 'plan.md');
+  fs.writeFileSync(file, '# Plan\nUse token ghp_abcdefghijklmnopqrstuvwxyz0123456789 to deploy.\n');
+  const plan = council.buildPlanPrompt({ file, host: 'codex' });
+  assert.ok(!plan.includes('ghp_abcdefghijklmnopqrstuvwxyz'));
+  const ask = council.buildAskPrompt({ question: 'is password: hunter2hunter2 safe?' });
+  assert.ok(!ask.includes('hunter2hunter2'));
+  assert.strictEqual(council.isSensitivePath('.env.local'), true);
+  assert.strictEqual(council.isSensitivePath('src/env.js'), false);
+  assert.strictEqual(council.isSensitivePath('certs/server.pem'), true);
+});
+
 test('Mission Control serves state and rejects foreign hosts', async () => {
   m.logEvent('agent-start', { agent: 'debugger' });
   const { server } = require('../scripts/mission-control.js');

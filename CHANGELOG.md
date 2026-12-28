@@ -1,5 +1,8 @@
 # Changelog
 
+## Unreleased
+- **Council secret redaction.** Before a diff, plan or question is sent to another AI, known secret formats (API keys, GitHub/AWS/Slack tokens, JWTs, private keys, bearer tokens, credential URLs and `password=`/`api_key=` assignments) are replaced with `[REDACTED:...]`, sensitive files (`.env*`, `*.pem`/`*.key`, credentials, `.aws/`) are withheld from reviewers entirely, and the report states what was redacted. Commit hashes, UUIDs and placeholders are left untouched. Best-effort, not a guarantee.
+
 ## 2.3.0 — 2026-10-30
 - **Gemini CLI on Mission Control.** New `gemini-watch.js` (run by the dashboard) reads Gemini CLI's chat logs (`~/.gemini/tmp/*/chats`): Legion subagents called from Gemini appear live, your Gemini prompts feed memory and the approval/correction scoreboard, and the cost panel shows the current Gemini turn (fresh input, cache and output tokens). Council reviewer sessions and injected context are ignored.
 - `memory.js report --gemini` for a Gemini cost report.

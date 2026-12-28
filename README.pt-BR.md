@@ -108,6 +108,7 @@ node ~/.legion/bin/council.js ask "Postgres ou DynamoDB aqui?"
 - Respondem num formato fixo; o Legion junta apontamentos repetidos, ordena por gravidade e calcula um consenso (aprovar / ajustar / rejeitar).
 - O autor tem a palavra final: cada apontamento é **corrigido ou rejeitado com justificativa**. Os relatórios ficam em `~/.legion/council/`.
 - Usa as IAs que você já tem instaladas e logadas — cada revisão gasta tokens daquela ferramenta.
+- **O que sai da sua máquina:** o diff (ou o plano/pergunta) vai pro provedor do revisor. Formatos conhecidos de segredo (chaves de API, tokens, chaves privadas, senhas, URLs com credencial) são removidos antes do envio, e arquivos sensíveis (`.env`, chaves, credenciais) ficam de fora por completo — o relatório diz o que foi removido. A remoção é best-effort, não garantia: não coloque segredo real em código nem em plano.
 
 Exemplo de veredito (execução real, Claude revisando uma mudança feita pelo Codex):
 

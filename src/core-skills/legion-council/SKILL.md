@@ -27,6 +27,8 @@ node ~/.legion/bin/council.js ask "Postgres or DynamoDB for this workload?" --ho
 ```
 Reviews take 1–5 minutes: reviewers read the files. Keep the default timeout (10 min per reviewer; values under 240 s are raised to 240 s). If your shell call has its own time limit, start the council in the background and wait for it — do not shorten `--timeout`, or the verdict is lost.
 
+**Privacy:** the diff/plan/question is sent to the reviewer's provider. The CLI redacts known secret formats and withholds sensitive files (`.env`, keys, credentials) before sending, and reports what it redacted — mention that line to the user when it appears. Redaction is best-effort: never paste real secrets into `--focus`, plans or questions.
+
 If `status` shows no other AI installed, say so in one line and use the `chief-reviewer` agent instead.
 If a reviewer answers **"not logged in"**, tell the user the exact fix the report prints (e.g. run `claude` once and sign in) — do not count it as a review.
 Do **not** set `LEGION_HOME` or move the report elsewhere: Mission Control reads the `Saved:` line in your output and files the verdict itself, even when your sandbox cannot write to `~/.legion`.
