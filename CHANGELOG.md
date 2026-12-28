@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 2.4.0 — 2026-12-28
 - **Compatibility check (2026-12-28).** Codex install verified live against codex-cli 0.164.0-alpha.9 (sandbox home, all 80 agent files parsed); Claude Code, Gemini CLI and Cursor formats re-checked against their current documentation — no format changes needed. Honest limits and fragile points (model tier names, session-log formats, experimental Gemini subagents) are recorded in `docs/COMPATIBILITY.md`.
 - **Mission Control token.** The dashboard now requires a per-run random token (carried by the URL it prints and opens) for the page and its APIs, on top of the existing 127.0.0.1 + Host guard — memory, lessons and prompt snippets are no longer readable by any local process that finds the port. `--no-token` disables it for those who accept the risk.
 - **Installer deletion guard.** Uninstall/stale cleanup now refuses to delete anything outside the folders Legion manages (`~/.legion`, `~/.claude`, `~/.codex`, `~/.gemini`, `~/.cursor`, `~/.agents/skills`), even if the install manifest was corrupted or tampered with; `--purge` only removes a folder that looks like a Legion home. Windows command quoting was unified between the installer and the council: `.exe` tools run without a shell, `.cmd` shims get one properly quoted command line, and arguments containing `%` or newlines (which cmd.exe cannot quote safely) are refused instead of executed.

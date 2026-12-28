@@ -103,5 +103,8 @@ test('plugin manifests are valid JSON and consistent', () => {
   assert.strictEqual(plugin.name, 'legion');
   assert.strictEqual(market.plugins[0].name, plugin.name);
   assert.strictEqual(market.plugins[0].version, plugin.version);
+  assert.strictEqual(market.metadata.version, plugin.version);
+  const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
+  assert.strictEqual(pkg.version, plugin.version, 'package.json version must match the plugin manifests');
   JSON.parse(fs.readFileSync(path.join(ROOT, 'hooks', 'hooks.json'), 'utf8'));
 });
