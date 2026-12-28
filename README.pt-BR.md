@@ -144,7 +144,7 @@ npm run dashboard                                   # dentro da pasta legion-ai,
 
 <p align="center"><img src="assets/mission-control.png" alt="Painel Mission Control do Legion" width="900"></p>
 
-Uma página local (só 127.0.0.1, nada sai do seu computador) que atualiza ao vivo — alimentada pelos hooks no Claude Code e no Cursor, pelos registros de sessão do próprio Codex (lidos automaticamente enquanto o painel está aberto — agentes, suas mensagens, aprovações/correções e custo) e pelos registros de chat do Gemini CLI (`~/.gemini/tmp/*/chats`, lidos do mesmo jeito): agentes trabalhando agora, atividade, custo por agente, placar do time, vereditos do conselho, lições e memória.
+Uma página local (só 127.0.0.1, protegida por um token de acesso gerado a cada execução e presente na URL impressa, nada sai do seu computador) que atualiza ao vivo — alimentada pelos hooks no Claude Code e no Cursor, pelos registros de sessão do próprio Codex (lidos automaticamente enquanto o painel está aberto — agentes, suas mensagens, aprovações/correções e custo) e pelos registros de chat do Gemini CLI (`~/.gemini/tmp/*/chats`, lidos do mesmo jeito): agentes trabalhando agora, atividade, custo por agente, placar do time, vereditos do conselho, lições e memória.
 
 ## 🗺️ Playbooks
 

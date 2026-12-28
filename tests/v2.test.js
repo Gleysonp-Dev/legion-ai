@@ -142,17 +142,21 @@ test('council plan and ask prompts redact secrets too', () => {
   assert.strictEqual(council.isSensitivePath('certs/server.pem'), true);
 });
 
-test('Mission Control serves state and rejects foreign hosts', async () => {
+test('Mission Control requires its token and rejects foreign hosts', async () => {
   m.logEvent('agent-start', { agent: 'debugger' });
-  const { server } = require('../scripts/mission-control.js');
+  const { server, TOKEN } = require('../scripts/mission-control.js');
   await new Promise(r => server.listen(0, '127.0.0.1', r));
   const port = server.address().port;
   const get = (p, host) => new Promise((res, rej) => http.get({ host: '127.0.0.1', port, path: p, headers: { host: host || `127.0.0.1:${port}` } }, r => { let b = ''; r.on('data', c => (b += c)); r.on('end', () => res({ status: r.statusCode, body: b })); }).on('error', rej));
-  const s = await get('/api/state');
+  assert.ok(TOKEN && TOKEN.length >= 32, 'dashboard generates a per-run token');
+  assert.strictEqual((await get('/api/state')).status, 401, 'state without token is refused');
+  assert.strictEqual((await get('/')).status, 401, 'page without token is refused');
+  assert.strictEqual((await get('/api/state?t=wrong')).status, 401);
+  const s = await get('/api/state?t=' + TOKEN);
   assert.strictEqual(s.status, 200);
   assert.ok(JSON.parse(s.body).events.some(e => e.agent === 'debugger'));
   assert.strictEqual((await get('/', 'evil.example')).status, 403);
-  assert.match((await get('/')).body, /Legion Mission Control/);
+  assert.match((await get('/?t=' + TOKEN)).body, /Legion Mission Control/);
   server.close();
 });
 

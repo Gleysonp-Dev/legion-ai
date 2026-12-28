@@ -2,15 +2,17 @@
 /**
  * Legion Mission Control — a live local dashboard of your AI team.
  *
- *   node mission-control.js [--port 4777] [--no-open]
+ *   node mission-control.js [--port 4777] [--no-open] [--no-token]
  *
  * Shows agents working right now, the activity feed, token cost per agent, the team
  * scoreboard (approvals vs corrections), lessons learned, memory and council verdicts.
- * Listens on 127.0.0.1 only. Zero dependencies, Node 18+.
+ * Listens on 127.0.0.1 only, behind a per-run random token in the URL
+ * (--no-token disables it). Zero dependencies, Node 18+.
  */
 'use strict';
 const fs = require('fs');
 const http = require('http');
+const crypto = require('crypto');
 const os = require('os');
 const path = require('path');
 const { spawn } = require('child_process');
@@ -23,6 +25,16 @@ try { geminiWatch = require('./gemini-watch.js'); } catch { /* optional */ }
 const args = process.argv.slice(2);
 const opt = (f, d) => { const i = args.indexOf(f); return i >= 0 && args[i + 1] ? args[i + 1] : d; };
 const PORT = Number(opt('--port', process.env.LEGION_PORT || 4777));
+// Per-run token: state includes memory, lessons and prompt snippets, so even
+// local processes must present it. The printed/opened URL carries it.
+const TOKEN = args.includes('--no-token') ? null : crypto.randomBytes(24).toString('hex');
+function authorized(req, url) {
+  if (!TOKEN) return true;
+  const given = String(req.headers['x-legion-token'] || url.searchParams.get('t') || '');
+  const a = Buffer.from(given), b = Buffer.from(TOKEN);
+  return a.length === b.length && crypto.timingSafeEqual(a, b);
+}
+const dashboardUrl = () => `http://127.0.0.1:${PORT}` + (TOKEN ? `/?t=${TOKEN}` : '');
 const EVENTS = path.join(mem.LEGION_HOME, 'events.jsonl');
 let VERSION = '';
 for (const f of [path.join(__dirname, '..', 'package.json'), path.join(mem.LEGION_HOME, 'version.json')]) {
@@ -204,9 +216,10 @@ function renderState(){
   $('memory').innerHTML=R.length?'<ul class="plain">'+R.slice(0,20).map(r=>'<li>'+esc(r.text)+' <span class="tag">'+esc(r.category)+'</span></li>').join('')+'</ul>':'<p class="empty">Nothing yet. Say “a partir de agora…” or “always…” and Legion remembers.</p>';
   $('foot').innerHTML='Local only — data lives in <code>'+esc(S.home)+'</code>. Nothing is sent anywhere.';
 }
-async function refresh(){try{S=await (await fetch('/api/state')).json();events=S.events||[];running.clear();events.forEach(track);renderState();renderFeed();}catch(e){}}
+const Q=(()=>{const t=new URLSearchParams(location.search).get('t');return t?'?t='+encodeURIComponent(t):''})();
+async function refresh(){try{S=await (await fetch('/api/state'+Q)).json();events=S.events||[];running.clear();events.forEach(track);renderState();renderFeed();}catch(e){}}
 function live(){
-  const es=new EventSource('/api/events');
+  const es=new EventSource('/api/events'+Q);
   es.onopen=()=>{$('dot').classList.add('on');$('livetxt').textContent='live';};
   es.onerror=()=>{$('dot').classList.remove('on');$('livetxt').textContent='reconnecting…';};
   es.onmessage=m=>{try{const e=JSON.parse(m.data);events.push(e);track(e);renderFeed();if(/feedback|lesson|council-end|agent-end|session/.test(e.type))refresh();}catch(_){}};
@@ -219,7 +232,9 @@ function sendJSON(res, obj) { res.writeHead(200, { 'content-type': 'application/
 const server = http.createServer((req, res) => {
   const host = String(req.headers.host || '').split(':')[0];
   if (!['127.0.0.1', 'localhost', '[::1]'].includes(host)) { res.writeHead(403); return res.end('forbidden'); } // DNS-rebinding guard
-  const url = req.url.split('?')[0];
+  const parsed = new URL(req.url, 'http://127.0.0.1');
+  if (!authorized(req, parsed)) { res.writeHead(401, { 'content-type': 'text/plain; charset=utf-8' }); return res.end('unauthorized — open the dashboard URL printed in the terminal (it carries the access token)'); }
+  const url = parsed.pathname;
   if (url === '/') { res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' }); return res.end(HTML); }
   if (url === '/api/state') return sendJSON(res, state());
   if (url === '/api/events') {
@@ -253,16 +268,16 @@ function openBrowser(url) {
 
 if (require.main === module) {
   server.on('error', e => {
-    if (e.code === 'EADDRINUSE') { console.log(`Mission Control is already running: http://127.0.0.1:${PORT}`); if (!args.includes('--no-open')) openBrowser(`http://127.0.0.1:${PORT}`); }
+    if (e.code === 'EADDRINUSE') { console.log(`Mission Control is already running on port ${PORT} — use the URL printed by that process (it carries its access token), or stop it and start again.`); }
     else console.error(e.message);
   });
   // Codex and Gemini CLI have no hooks: follow their session logs while the dashboard is open.
   const watchers = [codexWatch, geminiWatch].filter(Boolean);
   if (watchers.length) { const w = () => { for (const x of watchers) { try { x.scan(); } catch { /* keep serving */ } } }; w(); setInterval(w, 2000).unref(); }
   server.listen(PORT, '127.0.0.1', () => {
-    const url = `http://127.0.0.1:${PORT}`;
+    const url = dashboardUrl();
     console.log(`⚔  Legion Mission Control → ${url}   (Ctrl+C to stop)`);
     if (!args.includes('--no-open')) openBrowser(url);
   });
 }
-module.exports = { server, state };
+module.exports = { server, state, authorized, TOKEN };
