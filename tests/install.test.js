@@ -52,3 +52,47 @@ test('installs and uninstalls cleanly into a sandbox home', () => {
   assert.strictEqual(fs.readdirSync(path.join(home, '.claude', 'agents')).length, 0);
   fs.rmSync(home, { recursive: true, force: true });
 });
+
+test('tampered manifest cannot delete files outside Legion folders', () => {
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), 'legion-home-'));
+  const victim = fs.mkdtempSync(path.join(os.tmpdir(), 'legion-victim-'));
+  const precious = path.join(victim, 'precious.txt');
+  fs.writeFileSync(precious, 'do not delete');
+  const inside = path.join(home, '.codex', 'agents', 'stale.md');
+  fs.mkdirSync(path.dirname(inside), { recursive: true });
+  fs.writeFileSync(inside, 'stale');
+  fs.mkdirSync(path.join(home, '.legion'), { recursive: true });
+  fs.writeFileSync(path.join(home, '.legion', 'install-manifest.json'), JSON.stringify({
+    version: 2,
+    codex: { files: [precious, victim, inside, path.join(home, '..', 'escape.txt')] },
+    claude: {}, gemini: {}, cursor: {}, shared: {}
+  }));
+  const r = run('--home', home, '--uninstall', '--codex');
+  assert.strictEqual(r.status, 0, r.stderr + r.stdout);
+  assert.strictEqual(fs.readFileSync(precious, 'utf8'), 'do not delete', 'file outside Legion folders must survive');
+  assert.ok(fs.existsSync(victim));
+  assert.ok(!fs.existsSync(inside), 'legit stale file inside a managed folder is still removed');
+  assert.match(r.stdout, /skipped deletion outside Legion folders/);
+  fs.rmSync(home, { recursive: true, force: true });
+  fs.rmSync(victim, { recursive: true, force: true });
+});
+
+test('windows quoting neutralises shell metacharacters and refuses %', () => {
+  const { quoteWinArg, quoteWinCommand, isInside, isPurgeable } = require('../install.js');
+  assert.strictEqual(quoteWinArg('plain'), 'plain');
+  assert.strictEqual(quoteWinArg(''), '""');
+  assert.strictEqual(quoteWinArg('C:\\My Tools\\claude.cmd'), '"C:\\My Tools\\claude.cmd"');
+  assert.strictEqual(quoteWinArg('a & del b'), '"a & del b"');
+  assert.strictEqual(quoteWinArg('say "hi"'), '"say \\"hi\\""');
+  assert.strictEqual(quoteWinArg('C:\\trailing\\'), 'C:\\trailing\\');
+  assert.strictEqual(quoteWinArg('C:\\trailing space\\'), '"C:\\trailing space\\\\"');
+  assert.strictEqual(quoteWinArg('%PATH%'), null);
+  assert.strictEqual(quoteWinArg('a\nb'), null);
+  assert.strictEqual(quoteWinCommand(['claude.cmd', 'plugin', 'install', 'legion@legion-ai']), 'claude.cmd plugin install legion@legion-ai');
+  assert.strictEqual(quoteWinCommand(['claude.cmd', '%USERPROFILE%']), null);
+  assert.strictEqual(isInside('/a/b', '/a/b/c'), true);
+  assert.strictEqual(isInside('/a/b', '/a/bc'), false);
+  assert.strictEqual(isInside('/a/b', '/a/b/../c'), false);
+  assert.strictEqual(isPurgeable(os.homedir()), false);
+  assert.strictEqual(isPurgeable(path.join(os.tmpdir(), 'whatever', '.legion')), true);
+});

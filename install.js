@@ -56,20 +56,78 @@ const warn = m => log('  ' + c.y('! ') + m);
 function readJSON(p, d) { try { return JSON.parse(fs.readFileSync(p, 'utf8')); } catch { return d; } }
 function writeFile(p, data) { WRITTEN.add(p); if (DRY) return; fs.mkdirSync(path.dirname(p), { recursive: true }); fs.writeFileSync(p, data); }
 function copyDir(src, dst) { WRITTEN.add(dst); if (DRY) return; fs.mkdirSync(path.dirname(dst), { recursive: true }); fs.cpSync(src, dst, { recursive: true }); }
-function rm(p) { if (DRY) return; fs.rmSync(p, { recursive: true, force: true }); }
 function exists(p) { try { fs.accessSync(p); return true; } catch { return false; } }
+
+/* Deletion guard: the manifest is a plain JSON file in the user's home. If it
+ * is corrupted or tampered with, uninstall must never delete outside the
+ * folders Legion manages. Every rm() goes through this check. */
+function realResolve(p) {
+  const abs = path.resolve(p);
+  try { return fs.realpathSync(abs); } catch { return abs; }
+}
+function isInside(parent, child) {
+  const rel = path.relative(realResolve(parent), realResolve(child));
+  return rel === '' || (!rel.startsWith('..' + path.sep) && rel !== '..' && !path.isAbsolute(rel));
+}
+function managedRoots() {
+  return [LEGION_HOME, DIRS.claude, DIRS.codex, DIRS.gemini, DIRS.cursor, SHARED_SKILLS];
+}
+function isSafeToRemove(p) {
+  if (!p || typeof p !== 'string') return false;
+  return managedRoots().some(root => isInside(root, p) && realResolve(p) !== realResolve(HOME));
+}
+function rm(p) {
+  if (!isSafeToRemove(p)) { warn(`skipped deletion outside Legion folders: ${p}`); return false; }
+  if (DRY) return true;
+  fs.rmSync(p, { recursive: true, force: true });
+  return true;
+}
+// --purge deletes the whole Legion home: only when it really looks like one.
+function isPurgeable(dir) {
+  if (!dir || realResolve(dir) === realResolve(HOME) || realResolve(dir) === path.parse(realResolve(dir)).root) return false;
+  return path.basename(path.resolve(dir)) === '.legion' || exists(path.join(dir, 'install-manifest.json'));
+}
 const WRITTEN = new Set();
 const memCmd = () => path.join(LEGION_HOME, 'bin', 'memory.js').replace(/\\/g, '/');
 const isLegionHook = g => { const j = JSON.stringify(g); return j.includes('.legion') && j.includes('memory.js'); };
 
 function which(cmd) {
   const r = spawnSync(IS_WIN ? 'where' : 'which', [cmd], { encoding: 'utf8' });
-  return r.status === 0 ? r.stdout.split(/\r?\n/)[0].trim() : null;
+  if (r.status !== 0) return null;
+  const lines = r.stdout.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+  // Windows `where` can list an extensionless npm shim first; prefer a real executable.
+  return (IS_WIN && lines.find(l => /\.(exe|cmd|bat)$/i.test(l))) || lines[0] || null;
 }
+
+/* Quote one argument for cmd.exe. Returns null for values cmd.exe cannot
+ * carry safely (%VAR% expands even inside quotes; newlines end the command):
+ * callers must refuse instead of executing something unintended.
+ * Keep in sync with the copy in scripts/council.js. */
+function quoteWinArg(arg) {
+  const s = String(arg);
+  if (/[%\r\n]/.test(s)) return null;
+  if (s === '') return '""';
+  if (!/[\s"&|<>^()]/.test(s)) return s;
+  const escaped = s.replace(/(\\*)"/g, '$1$1\\"').replace(/(\\+)$/, '$1$1');
+  return `"${escaped}"`;
+}
+function quoteWinCommand(parts) {
+  const quoted = parts.map(quoteWinArg);
+  return quoted.includes(null) ? null : quoted.join(' ');
+}
+
 function run(cmd, cargs) {
   if (DRY) { log(c.d(`    $ ${cmd} ${cargs.join(' ')}`)); return { status: 0, stdout: '', stderr: '' }; }
-  const quoted = IS_WIN ? cargs.map(a => (/[\s"]/.test(a) ? `"${a.replace(/"/g, '\\"')}"` : a)) : cargs;
-  return spawnSync(cmd, quoted, { encoding: 'utf8', shell: IS_WIN, timeout: 180000 });
+  if (!IS_WIN) return spawnSync(cmd, cargs, { encoding: 'utf8', timeout: 180000 });
+  const bin = /[\\/]/.test(cmd) ? cmd : (which(cmd) || cmd);
+  if (/\.exe$/i.test(bin)) return spawnSync(bin, cargs, { encoding: 'utf8', timeout: 180000 });
+  // .cmd/.bat shims (and unknown extensions) need cmd.exe: one quoted line.
+  const line = quoteWinCommand([bin, ...cargs]);
+  if (!line) {
+    warn(`refusing to run ${cmd}: an argument contains % or a newline, which cmd.exe cannot quote safely`);
+    return { status: 1, stdout: '', stderr: 'unsafe argument for cmd.exe' };
+  }
+  return spawnSync(line, { encoding: 'utf8', shell: true, timeout: 180000 });
 }
 
 function manifest() { return Object.assign({ version: 2, claude: {}, codex: {}, gemini: {}, cursor: {}, shared: {} }, readJSON(MANIFEST, {})); }
@@ -386,7 +444,8 @@ function main() {
     for (const t of which_) un[t](m);
     const stillShared = ['codex', 'gemini', 'cursor'].some(t => m[t] && m[t].files && m[t].files.length);
     if (!stillShared && m.shared.files) { for (const f of m.shared.files) rm(f); ok(`${m.shared.files.length} shared skills removed`); m.shared = {}; }
-    if (has('--purge') && !chosen.length) { rm(LEGION_HOME); ok(`removed ${LEGION_HOME} (including memory)`); }
+    if (has('--purge') && !chosen.length && isPurgeable(LEGION_HOME)) { rm(LEGION_HOME); ok(`removed ${LEGION_HOME} (including memory)`); }
+    else if (has('--purge') && !chosen.length) { warn(`refusing to purge ${LEGION_HOME}: it does not look like a Legion home (no .legion folder name or install manifest)`); }
     else { saveManifest(m); log(c.d(`\nMemory kept in ${path.join(LEGION_HOME, 'memory')} (use --purge to delete it).`)); }
     log(c.g('\nLegion uninstalled.\n'));
     return;
@@ -413,4 +472,5 @@ function main() {
   log(c.d('Update: git pull && node install.js   ·   Remove: node install.js --uninstall\n'));
 }
 
-main();
+if (require.main === module) main();
+module.exports = { isInside, isSafeToRemove, isPurgeable, quoteWinArg, quoteWinCommand };

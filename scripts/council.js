@@ -105,6 +105,22 @@ function pickReviewers(opts) {
   return { host, list };
 }
 
+/* Quote one argument for cmd.exe. Returns null for values cmd.exe cannot
+ * carry safely (%VAR% expands even inside quotes; newlines end the command).
+ * Keep in sync with the copy in install.js. */
+function quoteWinArg(arg) {
+  const s = String(arg);
+  if (/[%\r\n]/.test(s)) return null;
+  if (s === '') return '""';
+  if (!/[\s"&|<>^()]/.test(s)) return s;
+  const escaped = s.replace(/(\\*)"/g, '$1$1\\"').replace(/(\\+)$/, '$1$1');
+  return `"${escaped}"`;
+}
+function quoteWinCommand(parts) {
+  const quoted = parts.map(quoteWinArg);
+  return quoted.includes(null) ? null : quoted.join(' ');
+}
+
 function runReviewer(key, prompt, { cwd, timeout }) {
   const r = REVIEWERS[key];
   const outFile = path.join(os.tmpdir(), `legion-council-${key}-${process.pid}-${Date.now()}.txt`);
@@ -115,9 +131,12 @@ function runReviewer(key, prompt, { cwd, timeout }) {
     const env = { ...process.env, LEGION_COUNCIL: '1' };
     let child;
     if (IS_WIN && !/\.exe$/i.test(bin)) {
-      // .cmd shims need a shell: build one quoted command line ourselves (no unescaped args).
-      const q = x => (/[\s"&|<>^()]/.test(x) ? `"${x.replace(/"/g, '""')}"` : x);
-      child = spawn([bin, ...r.args(outFile)].map(q).join(' '), { cwd, shell: true, env });
+      // .cmd shims need cmd.exe: build one quoted command line ourselves.
+      const line = quoteWinCommand([bin, ...r.args(outFile)]);
+      if (!line) {
+        return resolve({ key, label: r.label, ok: false, error: 'refusing to run reviewer: a path or model name contains % or a newline, which cmd.exe cannot quote safely', text: '', ms: Date.now() - started });
+      }
+      child = spawn(line, { cwd, shell: true, env });
     } else child = spawn(bin, r.args(outFile), { cwd, env });
     const finish = (status, error) => {
       if (done) return; done = true;
@@ -451,4 +470,4 @@ async function main(argv) {
 }
 
 if (require.main === module) main(process.argv.slice(2)).catch(e => { console.error('Legion Council: ' + e.message); process.exitCode = 1; });
-module.exports = { parseVerdict, merge, buildReviewPrompt, buildPlanPrompt, buildAskPrompt, renderReview, pickReviewers, REVIEWERS, redactSecrets, redactDiff, isSensitivePath, redactionNote, get lastRedactions() { return lastRedactions; } };
+module.exports = { parseVerdict, merge, buildReviewPrompt, buildPlanPrompt, buildAskPrompt, renderReview, pickReviewers, REVIEWERS, redactSecrets, redactDiff, isSensitivePath, redactionNote, quoteWinArg, quoteWinCommand, get lastRedactions() { return lastRedactions; } };

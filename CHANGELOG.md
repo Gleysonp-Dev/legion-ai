@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- **Installer deletion guard.** Uninstall/stale cleanup now refuses to delete anything outside the folders Legion manages (`~/.legion`, `~/.claude`, `~/.codex`, `~/.gemini`, `~/.cursor`, `~/.agents/skills`), even if the install manifest was corrupted or tampered with; `--purge` only removes a folder that looks like a Legion home. Windows command quoting was unified between the installer and the council: `.exe` tools run without a shell, `.cmd` shims get one properly quoted command line, and arguments containing `%` or newlines (which cmd.exe cannot quote safely) are refused instead of executed.
 - **Council secret redaction.** Before a diff, plan or question is sent to another AI, known secret formats (API keys, GitHub/AWS/Slack tokens, JWTs, private keys, bearer tokens, credential URLs and `password=`/`api_key=` assignments) are replaced with `[REDACTED:...]`, sensitive files (`.env*`, `*.pem`/`*.key`, credentials, `.aws/`) are withheld from reviewers entirely, and the report states what was redacted. Commit hashes, UUIDs and placeholders are left untouched. Best-effort, not a guarantee.
 
 ## 2.3.0 — 2026-10-30
