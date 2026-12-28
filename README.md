@@ -12,6 +12,7 @@
 <p align="center">
   <a href="README.pt-BR.md">🇧🇷 Leia em português</a> ·
   <a href="docs/CATALOG.md">Full catalogue</a> ·
+  <a href="docs/COMPATIBILITY.md">Compatibility</a> ·
   <a href="#install">Install</a>
 </p>
 
