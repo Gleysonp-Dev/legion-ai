@@ -10,6 +10,12 @@
 </p>
 
 <p align="center">
+  <a href="https://github.com/Gleysonp-Dev/legion-ai/actions/workflows/ci.yml"><img src="https://github.com/Gleysonp-Dev/legion-ai/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+  <a href="https://github.com/Gleysonp-Dev/legion-ai/releases"><img src="https://img.shields.io/github/v/release/Gleysonp-Dev/legion-ai" alt="Latest release"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue" alt="MIT license"></a>
+</p>
+
+<p align="center">
   <a href="README.pt-BR.md">🇧🇷 Leia em português</a> ·
   <a href="docs/CATALOG.md">Full catalogue</a> ·
   <a href="docs/COMPATIBILITY.md">Compatibility</a> ·

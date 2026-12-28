@@ -1,0 +1,38 @@
+name: Bug report
+description: Something does not install, load or behave as documented
+labels: [bug]
+body:
+  - type: dropdown
+    id: tool
+    attributes:
+      label: AI tool
+      options:
+        - Claude Code
+        - Codex
+        - Gemini CLI
+        - Cursor
+        - Installer / dashboard / council CLI
+    validations:
+      required: true
+  - type: input
+    id: versions
+    attributes:
+      label: Versions
+      description: Legion version, tool version, Node version and OS
+      placeholder: "Legion 2.4.0 · Codex 0.164 · Node 22 · Windows 11"
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you ran, what you expected, what happened instead. Paste exact error text — but remove any secrets first.
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. node install.js --codex
+        2. ...
