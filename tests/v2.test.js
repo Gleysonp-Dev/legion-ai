@@ -144,7 +144,9 @@ test('council plan and ask prompts redact secrets too', () => {
 
 test('Mission Control requires its token and rejects foreign hosts', async () => {
   m.logEvent('agent-start', { agent: 'debugger' });
-  const { server, TOKEN } = require('../scripts/mission-control.js');
+  const { server, TOKEN, ROSTER } = require('../scripts/mission-control.js');
+  const catalog = JSON.parse(fs.readFileSync(path.join(ROOT, 'catalog.json'), 'utf8'));
+  assert.deepStrictEqual(ROSTER, catalog.teams, 'dashboard roster matches the catalogue (80 agents, 10 teams)');
   await new Promise(r => server.listen(0, '127.0.0.1', r));
   const port = server.address().port;
   const get = (p, host) => new Promise((res, rej) => http.get({ host: '127.0.0.1', port, path: p, headers: { host: host || `127.0.0.1:${port}` } }, r => { let b = ''; r.on('data', c => (b += c)); r.on('end', () => res({ status: r.statusCode, body: b })); }).on('error', rej));
