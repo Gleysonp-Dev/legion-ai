@@ -4,8 +4,8 @@
  *
  *   node mission-control.js [--port 4777] [--no-open] [--no-token]
  *
- * Sidebar app with five views: Overview (live workstations with maestro dispatch,
- * KPIs, activity/token chart),
+ * Sidebar app with five views: Overview (living multi-agent diagram: robot characters, conductor,
+ * context nodes, KPIs, activity/token chart),
  * Agents (the full 80-agent roster by team, with live status), Activity (filterable
  * timeline), Council (verdict history) and Memory (lessons, rules, scoreboard).
  * Listens on 127.0.0.1 only, behind a per-run random token in the URL
@@ -258,93 +258,120 @@ footer{color:var(--faint);font-size:12px;padding:6px 2px 0}
 }
 @media (max-width:520px){.kpis{grid-template-columns:1fr 1fr;gap:12px}.kpi .v{font-size:27px}}
 
-/* ---------- living scene: workstations, maestro dispatch, packets ---------- */
-.floor{position:relative;border-radius:13px;overflow:hidden;padding:16px;
- background:radial-gradient(720px 300px at 50% -60px,rgba(255,181,71,.12),transparent 65%),
- radial-gradient(900px 420px at 85% 110%,rgba(124,140,255,.14),transparent 60%),
- linear-gradient(rgba(124,140,255,.05) 1px,transparent 1px),
- linear-gradient(90deg,rgba(124,140,255,.05) 1px,transparent 1px),rgba(8,11,24,.55);
- background-size:auto,auto,34px 34px,34px 34px,auto;border:1px solid var(--line)}
-.floor svg.wires{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:0}
-.floor svg.wires path{fill:none;stroke-width:1.6;stroke-dasharray:4 7;opacity:.45;animation:dashmove 1.1s linear infinite}
-@keyframes dashmove{to{stroke-dashoffset:-22}}
-.maestro{position:relative;z-index:2;display:flex;align-items:center;gap:14px;flex-wrap:wrap;
- background:linear-gradient(90deg,rgba(255,181,71,.13),rgba(26,32,80,.55) 55%);border:1px solid rgba(255,181,71,.4);
- border-radius:14px;padding:11px 16px 11px 12px}
-.core{position:relative;width:56px;height:56px;flex:none;border-radius:50%;display:grid;place-items:center;text-align:center;
- background:radial-gradient(circle at 38% 34%,#fff4d6,#ffb547 45%,#c96a12 82%);
- box-shadow:0 0 34px rgba(255,181,71,.55),0 0 80px rgba(255,181,71,.25);animation:breathe 3.6s ease-in-out infinite}
-.core::after{content:"";position:absolute;inset:-8px;border-radius:50%;border:2px solid rgba(255,181,71,.3);
- border-top-color:rgba(255,181,71,.95);animation:spin 7s linear infinite}
-.core .core-n{font-size:17px;font-weight:800;color:#3a1e00;line-height:1}
-.core .core-l{font-size:7.5px;font-weight:800;letter-spacing:.13em;color:#5c3405;text-transform:uppercase}
-@keyframes breathe{0%,100%{transform:scale(1)}50%{transform:scale(1.06)}}
-@keyframes spin{to{transform:rotate(360deg)}}
-.maestro .m-name{font-weight:800;font-size:15px}
-.maestro .m-role{color:var(--accent);font-size:11px;font-weight:700;letter-spacing:.13em;text-transform:uppercase}
-.maestro .dispatch{margin-left:auto;font:12px ui-monospace,SFMono-Regular,Consolas,monospace;color:var(--muted);
- background:rgba(6,10,28,.65);border:1px solid var(--line);border-radius:9px;padding:7px 12px;max-width:100%;
- white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transition:opacity .25s}
-.maestro .dispatch b{color:var(--accent);font-weight:700}
-.stations{position:relative;z-index:1;display:grid;gap:14px;margin-top:16px;grid-template-columns:repeat(auto-fit,minmax(430px,1fr))}
-.stations.many{grid-template-columns:repeat(auto-fit,minmax(302px,1fr))}
-.stations.one{grid-template-columns:minmax(0,800px);justify-content:center}
-.station{position:relative;background:linear-gradient(180deg,rgba(26,32,80,.62),rgba(15,19,46,.92));
- border:1px solid var(--line);border-top:3px solid var(--tc,#7c8cff);border-radius:14px;padding:14px 16px 13px;
- box-shadow:0 10px 26px rgba(2,4,20,.45);animation:stationin .5s cubic-bezier(.2,.8,.25,1) both;min-width:0}
-@keyframes stationin{from{opacity:0;transform:translateY(14px) scale(.985)}to{opacity:1;transform:none}}
-.st-head{display:flex;align-items:center;gap:12px;min-width:0}
-.avatarwrap{position:relative;width:52px;height:52px;flex:none}
-.avatarwrap svg{position:absolute;inset:0;animation:spin 3.2s linear infinite}
-.avatarwrap .avatar{position:absolute;inset:6px;border-radius:50%;display:grid;place-items:center;
- font-size:13px;font-weight:800;color:#0b0e22;border:2px solid rgba(255,255,255,.5)}
-.st-id{min-width:0}
-.st-name{font-weight:800;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.st-team{color:var(--muted);font-size:10.5px;font-weight:700;letter-spacing:.11em;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.st-meta{margin-left:auto;display:flex;gap:7px;align-items:center;flex:none}
+/* ---------- living scene v4: robot characters in a multi-agent diagram ---------- */
+.floor{position:relative;border-radius:13px;overflow:hidden;padding:14px 16px 12px;
+ background:radial-gradient(760px 340px at 50% 42%,rgba(255,181,71,.10),transparent 62%),
+ radial-gradient(900px 460px at 88% 110%,rgba(124,140,255,.15),transparent 60%),
+ radial-gradient(700px 400px at 8% -10%,rgba(79,216,232,.08),transparent 55%),
+ linear-gradient(rgba(124,140,255,.055) 1px,transparent 1px),
+ linear-gradient(90deg,rgba(124,140,255,.055) 1px,transparent 1px),rgba(8,11,24,.6);
+ background-size:auto,auto,auto,36px 36px,36px 36px,auto;border:1px solid var(--line)}
+.dispatch{display:flex;align-items:center;gap:10px;font:12.5px ui-monospace,SFMono-Regular,Consolas,monospace;color:var(--muted);
+ background:rgba(6,10,28,.65);border:1px solid var(--line);border-radius:10px;padding:8px 13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transition:opacity .25s}
+.dispatch b{color:var(--accent);font-weight:700}
+.dispatch .d-dot{width:8px;height:8px;border-radius:50%;background:var(--ok);flex:none;box-shadow:0 0 9px rgba(61,220,151,.9);animation:blink 1.1s infinite alternate}
+.stage{position:relative;height:618px;margin-top:6px}
+.stage.compact{height:692px}
+.stage svg.wires{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:0}
+.stage svg.wires path{fill:none;stroke-width:1.8;stroke-dasharray:5 7;opacity:.55;animation:dashmove 1s linear infinite}
+.stage svg.wires path.ctxwire{stroke-width:1.4;opacity:.34;animation-duration:1.6s}
+@keyframes dashmove{to{stroke-dashoffset:-24}}
+/* context nodes (Tools / Memory / Council / Files) */
+.ctx{position:absolute;z-index:2;width:138px;text-align:center;background:linear-gradient(180deg,rgba(26,32,80,.85),rgba(15,19,46,.94));
+ border:1.5px solid var(--line2);border-radius:16px;padding:10px 8px 9px;box-shadow:0 10px 24px rgba(2,4,20,.5);transition:border-color .3s,box-shadow .3s}
+.ctx .ctx-ic{width:42px;height:42px;margin:0 auto 5px;border-radius:50%;display:grid;place-items:center;background:rgba(124,140,255,.14);border:1px solid var(--line2)}
+.ctx .ctx-l{font-weight:800;font-size:13px;letter-spacing:.02em}
+.ctx .ctx-s{color:var(--faint);font-size:10.5px;margin-top:1px}
+.ctx.active{border-color:var(--cc,#ffb547);box-shadow:0 0 0 1px var(--cc,#ffb547),0 0 26px -4px var(--cc,#ffb547);animation:ctxpulse 2.2s ease-in-out infinite}
+@keyframes ctxpulse{0%,100%{box-shadow:0 0 0 1px var(--cc),0 0 14px -4px var(--cc)}50%{box-shadow:0 0 0 1px var(--cc),0 0 30px -2px var(--cc)}}
+.ctx.tl{left:8px;top:10px}.ctx.tr{right:8px;top:10px}.ctx.bl{left:8px;bottom:10px}.ctx.br{right:8px;bottom:10px}
+/* robot characters */
+.agent-node{position:absolute;z-index:3;transform:translate(-50%,-50%);text-align:center;width:188px;animation:stationin .55s cubic-bezier(.2,.8,.25,1) both}
+.stage.compact .agent-node{width:158px}
+@keyframes stationin{from{opacity:0}to{opacity:1}}
+.botwrap{position:relative;display:inline-block}
+.bot{display:block;filter:drop-shadow(0 12px 16px rgba(2,4,20,.55))}
+.botwrap>span{display:inline-block;animation:botfloat 3.6s ease-in-out infinite}
+@keyframes botfloat{0%,100%{transform:translateY(0) rotate(-.6deg)}50%{transform:translateY(-7px) rotate(.6deg)}}
+.bot .eye{transform-box:fill-box;transform-origin:center;animation:blinkeye 4.8s ease-in-out infinite}
+@keyframes blinkeye{0%,91%,100%{transform:scaleY(1)}94%{transform:scaleY(.08)}97%{transform:scaleY(1)}}
+.bot .ant-light{animation:antpulse 1.5s ease-in-out infinite}
+@keyframes antpulse{0%,100%{opacity:.55}50%{opacity:1}}
+.bot .arm{transform-box:fill-box;transform-origin:50% 8%}
+.bot.working .arm-l{animation:type-l .42s ease-in-out infinite alternate}
+.bot.working .arm-r{animation:type-r .42s ease-in-out infinite alternate}
+@keyframes type-l{from{transform:rotate(7deg)}to{transform:rotate(-9deg)}}
+@keyframes type-r{from{transform:rotate(-9deg)}to{transform:rotate(7deg)}}
+.bot .baton{transform-box:fill-box;transform-origin:12% 88%;animation:conduct 1.7s ease-in-out infinite}
+@keyframes conduct{0%,100%{transform:rotate(-13deg)}50%{transform:rotate(16deg)}}
+.bot .shadow{transform-box:fill-box;transform-origin:center;animation:shadowpulse 3.6s ease-in-out infinite}
+@keyframes shadowpulse{0%,100%{transform:scaleX(1);opacity:.5}50%{transform:scaleX(.82);opacity:.34}}
+.zzz{position:absolute;top:-4px;right:-16px;font-weight:800;color:var(--cyan);font-size:15px;animation:zfloat 2.8s ease-in-out infinite;pointer-events:none}
+.zzz i{font-style:normal;display:block;line-height:1}
+.zzz i:nth-child(2){font-size:11px;margin-left:9px;animation:zfloat 2.8s .5s ease-in-out infinite}
+@keyframes zfloat{0%,100%{transform:translateY(0);opacity:.95}50%{transform:translateY(-6px);opacity:.45}}
+.plate{margin-top:2px;background:rgba(10,13,32,.82);border:1px solid var(--line);border-top:3px solid var(--tc,#7c8cff);
+ border-radius:12px;padding:7px 10px 8px;box-shadow:0 8px 20px rgba(2,4,20,.45)}
+.plate .p-name{font-weight:800;font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.plate .p-team{color:var(--muted);font-size:9.5px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.plate .p-task{color:#c9d2ff;font-size:11px;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.plate .p-meta{display:flex;gap:6px;justify-content:center;align-items:center;margin-top:5px}
 .elapsed{font-variant-numeric:tabular-nums;font-weight:800;color:var(--accent);background:rgba(255,181,71,.1);
- border:1px solid rgba(255,181,71,.4);border-radius:999px;padding:2px 10px;font-size:12px}
-.task{margin-top:11px;font-size:13px;color:#d8dcff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.task .task-l{color:var(--faint);font-size:10.5px;font-weight:700;letter-spacing:.11em;text-transform:uppercase;margin-right:8px}
-.statusline{display:flex;align-items:center;gap:9px;margin-top:7px;font-size:13px;color:var(--text);min-height:20px}
-.statusline .st-txt{transition:opacity .22s,transform .22s}
-.statusline .st-txt.swap{opacity:0;transform:translateY(4px)}
-.think{display:inline-flex;gap:3.5px;flex:none}
-.think i{width:6px;height:6px;border-radius:50%;background:var(--tc,#7c8cff);animation:think 1.15s ease-in-out infinite}
+ border:1px solid rgba(255,181,71,.4);border-radius:999px;padding:1px 9px;font-size:11.5px}
+.conductor-node{position:absolute;z-index:4;left:50%;top:47%;transform:translate(-50%,-50%);text-align:center;width:212px}
+.conductor-node .plate{border-top-color:var(--accent)}
+.conductor-node .p-name{font-size:16px}
+.conductor-node .p-role{color:var(--accent);font-size:10px;font-weight:800;letter-spacing:.16em;text-transform:uppercase}
+.bubble{position:absolute;left:50%;bottom:calc(100% + 2px);transform:translateX(-50%);z-index:5;background:#eef0ff;color:#171238;
+ border-radius:13px;padding:6px 12px;font-size:12px;font-weight:700;box-shadow:0 8px 20px rgba(2,4,20,.5);white-space:nowrap;max-width:230px;
+ overflow:hidden;text-overflow:ellipsis;animation:bubblein .45s cubic-bezier(.2,1.4,.4,1) both}
+.bubble::after{content:"";position:absolute;left:50%;margin-left:-6px;bottom:-6px;border:7px solid transparent;border-top-color:#eef0ff;border-bottom:none}
+.bubble .b-txt{transition:opacity .22s}
+.bubble .b-txt.swap{opacity:0}
+@keyframes bubblein{from{opacity:0}to{opacity:1}}
+.think{display:inline-flex;gap:3.5px;flex:none;vertical-align:middle;margin-left:6px}
+.think i{width:5.5px;height:5.5px;border-radius:50%;background:#5a63b8;animation:think 1.15s ease-in-out infinite}
 .think i:nth-child(2){animation-delay:.16s}.think i:nth-child(3){animation-delay:.32s}
-@keyframes think{0%,100%{opacity:.25;transform:translateY(0)}40%{opacity:1;transform:translateY(-3.5px)}}
-.stream{margin-top:10px;background:#05081a;border:1px solid var(--line);border-radius:10px;padding:9px 12px;
- height:116px;overflow:hidden;font:11.5px/1.68 ui-monospace,SFMono-Regular,Consolas,monospace;color:#b9c4ff}
-.stations.many .stream{height:98px}
+@keyframes think{0%,100%{opacity:.25;transform:translateY(0)}40%{opacity:1;transform:translateY(-3px)}}
+/* supporting strip: mini stream + checklist per agent */
+.workstrip{position:relative;z-index:1;display:grid;gap:12px;margin-top:12px;grid-template-columns:repeat(auto-fit,minmax(320px,1fr))}
+.workstrip.one{grid-template-columns:minmax(0,760px);justify-content:center}
+.workcard{background:linear-gradient(180deg,rgba(26,32,80,.5),rgba(15,19,46,.9));border:1px solid var(--line);
+ border-left:3px solid var(--tc,#7c8cff);border-radius:12px;padding:10px 13px 11px;min-width:0;animation:stationin .5s ease both}
+.workcard .w-head{display:flex;align-items:center;gap:9px;min-width:0}
+.workcard .w-name{font-weight:800;font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.workcard .w-status{color:var(--muted);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transition:opacity .22s}
+.workcard .w-status.swap{opacity:0}
+.stream{margin-top:8px;background:#05081a;border:1px solid var(--line);border-radius:9px;padding:7px 11px;
+ height:76px;overflow:hidden;font:11.5px/1.62 ui-monospace,SFMono-Regular,Consolas,monospace;color:#b9c4ff}
 .stream .ln{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .stream .ln.old{opacity:.48}.stream .ln.older{opacity:.3}
 .stream .pfx{color:var(--accent);font-weight:700}
 .stream .cursor{display:inline-block;width:7px;height:13px;background:var(--cyan);vertical-align:-2px;margin-left:2px;animation:cursorblink .85s steps(1) infinite}
 @keyframes cursorblink{50%{opacity:0}}
-.checks{display:grid;grid-template-columns:1fr 1fr;gap:6px 16px;margin-top:11px;font-size:12px;color:var(--faint)}
-.stations.many .checks{grid-template-columns:1fr}
-.check{display:flex;gap:8px;align-items:center;min-width:0;transition:color .3s}
+.checks{display:grid;grid-template-columns:1fr 1fr;gap:5px 14px;margin-top:9px;font-size:11.5px;color:var(--faint)}
+.check{display:flex;gap:7px;align-items:center;min-width:0;transition:color .3s}
 .check span:last-child{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.check .box{width:16px;height:16px;flex:none;border:1.5px solid var(--line2);border-radius:5px;display:grid;place-items:center;font-size:11px;font-weight:800;color:#0b0e22}
+.check .box{width:15px;height:15px;flex:none;border:1.5px solid var(--line2);border-radius:5px;display:grid;place-items:center;font-size:10.5px;font-weight:800;color:#0b0e22}
 .check.done{color:#c9d2ff}
 .check.done .box{background:var(--ok);border-color:var(--ok);animation:pop .38s cubic-bezier(.2,1.6,.4,1)}
 @keyframes pop{0%{transform:scale(.4)}100%{transform:scale(1)}}
 .check.now{color:var(--text);font-weight:600}
 .check.now .box{border-color:var(--accent)}
-.mini-spin{width:9px;height:9px;border-radius:50%;border:2px solid rgba(255,181,71,.3);border-top-color:var(--accent);animation:spin .7s linear infinite}
-.bubble{position:absolute;top:-15px;right:16px;z-index:3;background:#eef0ff;color:#171238;border-radius:12px;
- padding:6px 12px;font-size:12px;font-weight:700;box-shadow:0 8px 20px rgba(2,4,20,.5);white-space:nowrap;
- animation:bubblein .45s cubic-bezier(.2,1.4,.4,1) both,bob 3.2s ease-in-out 1s infinite}
-.bubble::after{content:"";position:absolute;left:22px;bottom:-6px;border:7px solid transparent;border-top-color:#eef0ff;border-bottom:none}
-@keyframes bubblein{from{opacity:0;transform:translateY(8px) scale(.85)}to{opacity:1;transform:none}}
-@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
-.station.empty-st{border-style:dashed;border-top-style:dashed;opacity:.75;box-shadow:none}
-.station.empty-st .avatar{background:rgba(37,44,96,.7)!important;color:var(--faint);border-color:var(--line2)}
-.station.empty-st .avatarwrap svg{animation:none;opacity:.35}
-.empty-stream{margin-top:10px;border:1px dashed var(--line);border-radius:10px;padding:14px;color:var(--faint);
- font-size:12.5px;display:flex;align-items:center;gap:10px}
-.floor-note{position:relative;z-index:1;color:var(--faint);font-size:11px;margin-top:13px}
-@media (max-width:640px){.stations,.stations.many{grid-template-columns:1fr}.checks{grid-template-columns:1fr}.maestro .dispatch{margin-left:0}}
+.mini-spin{width:8px;height:8px;border-radius:50%;border:2px solid rgba(255,181,71,.3);border-top-color:var(--accent);animation:spin .7s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.floor-note{position:relative;z-index:1;color:var(--faint);font-size:11px;margin-top:11px}
+@media (max-width:820px){
+ .stage,.stage.compact{height:auto;display:grid;grid-template-columns:1fr 1fr;gap:16px 8px;padding:10px 2px 4px;align-items:start}
+ .stage svg.wires{display:none}
+ .ctx,.agent-node,.conductor-node{position:relative;left:auto!important;right:auto!important;top:auto!important;bottom:auto!important;transform:none;width:auto;max-width:210px;margin:0 auto}
+ .conductor-node{grid-column:1/-1;order:-1}
+ .agent-node{width:100%}
+ .bubble{position:relative;left:auto;bottom:auto;transform:none;white-space:normal;text-align:center;margin-bottom:7px}
+ .botwrap{display:flex;flex-direction:column;align-items:center}
+ .ctx{order:2}
+ .checks{grid-template-columns:1fr}
+}
 /* ---------- motion everywhere ---------- */
 .card{transition:transform .18s ease,border-color .18s ease}
 .card:hover{border-color:var(--line2)}
@@ -392,7 +419,7 @@ footer{color:var(--faint);font-size:12px;padding:6px 2px 0}
     <div class="card kpi"><div class="v" id="k-approval">—</div><div class="l">approval rate</div><div class="s" id="k-approval-s"></div></div>
     <div class="card kpi"><div class="v" id="k-tokens">—</div><div class="l" id="k-tokens-l">tokens this session</div><div class="s" id="k-tokens-s"></div></div>
    </section>
-   <section class="card c12"><h3>Agents at work — live<span class="count" id="running-count"></span></h3><div class="floor" id="floor"><svg class="wires" id="wires" aria-hidden="true"></svg><div id="scene"></div></div></section>
+   <section class="card c12"><h3>Agents at work — live<span class="count" id="running-count"></span></h3><div class="floor" id="floor"><div id="scene"></div></div></section>
    <section class="card c8"><h3>Activity &amp; token cost over time<span class="count" id="chart-range"></span></h3><div class="chartwrap" id="chart"></div>
     <div class="legend"><span><i class="sw" style="background:linear-gradient(180deg,#7c8cff,#4a57c9)"></i>agent runs finished</span><span><i style="background:#ffb547"></i>tokens per bucket</span></div></section>
    <section class="card c4"><h3>Cost this session</h3><div id="cost"></div></section>
@@ -454,7 +481,7 @@ const $=id=>document.getElementById(id);
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const fmt=n=>n==null?'—':n>=1e6?(n/1e6).toFixed(2)+'M':n>=1e3?(n/1e3).toFixed(1)+'k':String(Math.round(n));
 const CLS={'agent-start':'start','agent-end':'end','skill':'skill','prompt':'prompt','feedback':'feedback','lesson':'lsn','council-start':'council','council-end':'council','council-skip':'council','session':'session','turn-end':''};
-const TEAM_COLORS=['#ffb547','#7c8cff','#4fd8e8','#3ddc97','#b07cff','#ff6b81','#ffc24d','#5ce0b8','#ff8a5c','#8b9bff'];
+const TEAM_COLORS=['#ffb547','#7c8cff','#4fd8e8','#3ddc97','#b07cff','#ff6b81','#a3e635','#5ce0b8','#ff8a5c','#f472b6'];
 (function ring(){const g=document.getElementById('ring');for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,x=50+32*Math.cos(a),y=50+32*Math.sin(a);g.insertAdjacentHTML('beforeend','<circle cx="'+x.toFixed(1)+'" cy="'+y.toFixed(1)+'" r="5.5"/>');}})();
 let events=[], running=new Map(), S=null, view='overview', feedFilter='', agentStatus='', lastArrived=null;
 
@@ -600,69 +627,175 @@ function councilBubble(){
   if(start&&Date.now()-Date.parse(start.ts)<30*60e3)return 'council reviewing…';
   return null;
 }
-function stationHtml(e,i,bubble){
+/* Original robot characters, drawn in code — every team gets its color and
+   small variations (antenna, ears, chest emblem) from the agent's name. */
+function robotSvg(color,seed,mood,size,conductor){
+  const v=((seed%3)+3)%3, ear=((seed>>2)%2), emb=((seed>>3)%4);
+  const dark='rgba(6,10,28,.55)', visor='#10142e';
+  let antenna='';
+  if(v===0)antenna='<line x1="60" y1="26" x2="60" y2="12" stroke="'+color+'" stroke-width="4" stroke-linecap="round"/>'
+    +'<circle class="ant-light" cx="60" cy="9" r="6" fill="'+color+'"/><circle cx="58" cy="7" r="2" fill="#fff" opacity=".85"/>';
+  else if(v===1)antenna='<line x1="46" y1="28" x2="40" y2="14" stroke="'+color+'" stroke-width="3.5" stroke-linecap="round"/>'
+    +'<line x1="74" y1="28" x2="80" y2="14" stroke="'+color+'" stroke-width="3.5" stroke-linecap="round"/>'
+    +'<circle class="ant-light" cx="39" cy="11" r="5" fill="'+color+'"/><circle class="ant-light" cx="81" cy="11" r="5" fill="'+color+'" style="animation-delay:.7s"/>';
+  else antenna='<line x1="60" y1="26" x2="60" y2="16" stroke="'+color+'" stroke-width="4" stroke-linecap="round"/>'
+    +'<path d="M44 16 a16 9 0 0 1 32 0 z" fill="'+color+'"/><circle class="ant-light" cx="60" cy="10" r="3.6" fill="#fff"/>';
+  const ears=ear
+    ?'<rect x="13" y="48" width="10" height="22" rx="5" fill="'+color+'"/><rect x="97" y="48" width="10" height="22" rx="5" fill="'+color+'"/>'
+    :'<circle cx="19" cy="59" r="8" fill="'+color+'"/><circle cx="101" cy="59" r="8" fill="'+color+'"/><circle cx="19" cy="59" r="3.4" fill="'+visor+'"/><circle cx="101" cy="59" r="3.4" fill="'+visor+'"/>';
+  let eyes='',mouth='';
+  if(mood==='sleep'){
+    eyes='<path d="M39 58 q7 6 14 0" fill="none" stroke="#9fd8ff" stroke-width="3.4" stroke-linecap="round"/>'
+        +'<path d="M67 58 q7 6 14 0" fill="none" stroke="#9fd8ff" stroke-width="3.4" stroke-linecap="round"/>';
+    mouth='<circle cx="60" cy="71" r="3" fill="none" stroke="#9fd8ff" stroke-width="2.4"/>';
+  }else if(mood==='happy'){
+    eyes='<path d="M39 60 q7 -8 14 0" fill="none" stroke="#b6ffd9" stroke-width="3.6" stroke-linecap="round"/>'
+        +'<path d="M67 60 q7 -8 14 0" fill="none" stroke="#b6ffd9" stroke-width="3.6" stroke-linecap="round"/>';
+    mouth='<path d="M52 68 q8 7 16 0" fill="none" stroke="#b6ffd9" stroke-width="3" stroke-linecap="round"/>';
+  }else{
+    eyes='<g class="eye"><circle cx="46" cy="57" r="6" fill="#aee9ff"/><circle cx="48" cy="54.5" r="2" fill="#fff"/></g>'
+        +'<g class="eye" style="animation-delay:.12s"><circle cx="74" cy="57" r="6" fill="#aee9ff"/><circle cx="76" cy="54.5" r="2" fill="#fff"/></g>';
+    mouth=mood==='think'
+      ?'<circle cx="53" cy="71" r="2.2" fill="#9fd8ff"/><circle cx="60" cy="71" r="2.2" fill="#9fd8ff" opacity=".65"/><circle cx="67" cy="71" r="2.2" fill="#9fd8ff" opacity=".35"/>'
+      :'<path d="M53 70 q7 5 14 0" fill="none" stroke="#9fd8ff" stroke-width="3" stroke-linecap="round"/>';
+  }
+  const emblem=emb===0?'<path d="M60 96 l8 8 -8 8 -8 -8 z" fill="'+color+'"/>'
+    :emb===1?'<circle cx="60" cy="104" r="7.5" fill="none" stroke="'+color+'" stroke-width="3.4"/><circle cx="60" cy="104" r="2.6" fill="'+color+'"/>'
+    :emb===2?'<path d="M60 95 l9 15 h-18 z" fill="'+color+'"/>'
+    :'<rect x="48" y="99" width="5" height="11" rx="2" fill="'+color+'"/><rect x="57.5" y="95" width="5" height="15" rx="2" fill="'+color+'"/><rect x="67" y="102" width="5" height="8" rx="2" fill="'+color+'"/>';
+  const crown=conductor?'<path d="M40 30 l4 -15 10 9 6 -14 6 14 10 -9 4 15 z" fill="#ffd166" stroke="#c98a12" stroke-width="1.6" stroke-linejoin="round"/>'
+    +'<circle cx="44" cy="13" r="3" fill="#ffd166"/><circle cx="60" cy="8" r="3.4" fill="#ffd166"/><circle cx="76" cy="13" r="3" fill="#ffd166"/>':'';
+  const baton=conductor?'<g class="baton"><line x1="98" y1="104" x2="116" y2="72" stroke="#fff4d6" stroke-width="3" stroke-linecap="round"/><circle cx="117" cy="69" r="4.4" fill="#ffb547"/></g>':'';
+  return '<svg class="bot '+(mood==='work'?'working':'')+'" width="'+size+'" height="'+Math.round(size*1.08)+'" viewBox="0 0 120 130" role="img" aria-hidden="true">'
+   +'<ellipse class="shadow" cx="60" cy="124" rx="30" ry="5.5" fill="#02041a"/>'
+   +antenna+crown+ears
+   +'<rect x="22" y="26" width="76" height="58" rx="21" fill="'+color+'"/>'
+   
+   +'<ellipse cx="44" cy="36" rx="17" ry="7" fill="#fff" opacity=".28"/>'
+   +'<rect x="31" y="40" width="58" height="36" rx="16" fill="'+visor+'"/>'
+   +eyes+mouth
+   +'<circle cx="36" cy="69" r="4.6" fill="#ff9db0" opacity=".55"/><circle cx="84" cy="69" r="4.6" fill="#ff9db0" opacity=".55"/>'
+   +'<rect x="52" y="84" width="16" height="7" rx="3" fill="'+dark+'"/>'
+   +'<g class="arm arm-l"><path d="M34 94 q-15 6 -13 22" fill="none" stroke="'+color+'" stroke-width="10" stroke-linecap="round"/><circle cx="21" cy="118" r="7" fill="'+color+'"/></g>'
+   +'<g class="arm arm-r"><path d="M86 94 q15 6 13 22" fill="none" stroke="'+color+'" stroke-width="10" stroke-linecap="round"/><circle cx="99" cy="118" r="7" fill="'+color+'"/></g>'
+   +baton
+   +'<path d="M36 90 h48 q7 0 7 8 v17 q0 9 -9 9 h-44 q-9 0 -9 -9 v-17 q0 -8 7 -8z" fill="'+color+'"/>'
+   +'<path d="M36 90 h48 q7 0 7 8 v6 h-62 v-6 q0 -8 7 -8z" fill="#fff" opacity=".16"/>'
+   +'<rect x="42" y="93" width="36" height="26" rx="8" fill="'+visor+'" opacity=".92"/>'
+   +emblem
+   +'</svg>';
+}
+const CTX_NODES=[
+ {id:'council',label:'Council',sub:'cross-review',pos:'tl',color:'#ff8a5c',
+  icon:'<svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="#ff8a5c" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v5c0 4.6-3 8.4-7 10-4-1.6-7-5.4-7-10V6z"/><path d="M9 12l2 2 4-4.5"/></svg>'},
+ {id:'tools',label:'Tools',sub:'API · code · shell',pos:'tr',color:'#4fd8e8',
+  icon:'<svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="#4fd8e8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6l-5 6 5 6M16 6l5 6-5 6"/></svg>'},
+ {id:'memory',label:'Memory',sub:'lessons · rules',pos:'bl',color:'#b07cff',
+  icon:'<svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="#b07cff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4a2 2 0 012-2h13v16H7a2 2 0 00-2 2z"/><path d="M5 18a2 2 0 012-2h13"/></svg>'},
+ {id:'files',label:'Files',sub:'repo · environment',pos:'br',color:'#3ddc97',
+  icon:'<svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="#3ddc97" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2z"/></svg>'}
+];
+const SLOTS={
+ 1:[[73,45]],
+ 2:[[26,42],[74,42]],
+ 3:[[26,30],[74,30],[50,79]],
+ 4:[[26,27],[74,27],[26,73],[74,73]],
+ 5:[[24,27],[76,27],[50,18],[24,74],[76,74]],
+ 6:[[23,26],[50,17],[77,26],[23,75],[50,85],[77,75]],
+ 7:[[21,25],[50,16],[79,25],[17,57],[83,57],[29,83],[71,83]],
+ 8:[[21,23],[50,15],[79,23],[15,54],[85,54],[24,81],[50,88],[76,81]]
+};
+function slotsFor(n){
+  if(SLOTS[n])return SLOTS[n];
+  const out=[];for(let i=0;i<n;i++){const a=-Math.PI/2+i*2*Math.PI/n;out.push([50+35*Math.cos(a),50+36*Math.sin(a)]);}
+  return out;
+}
+function agentNodeHtml(e,i,pos,bubble,compact,big){
   const t=teamOf(e.agent),w=WORK[t.id]||WORK_GENERIC;
-  const initials=e.agent.split('-').map(x=>x[0]).join('').slice(0,2).toUpperCase();
-  const circ=2*Math.PI*23;
-  return '<article class="station" data-key="'+esc(e.id||e.agent)+'" style="--tc:'+t.color+';animation-delay:'+(i*0.09)+'s">'
-   +(bubble?'<div class="bubble">'+esc(bubble)+'</div>':'')
-   +'<div class="st-head"><div class="avatarwrap"><svg viewBox="0 0 52 52"><circle cx="26" cy="26" r="23" fill="none" stroke="rgba(124,140,255,.18)" stroke-width="3"/>'
-   +'<circle cx="26" cy="26" r="23" fill="none" stroke="'+t.color+'" stroke-width="3" stroke-linecap="round" stroke-dasharray="'+(circ*0.32).toFixed(1)+' '+(circ*0.68).toFixed(1)+'"/></svg>'
-   +'<div class="avatar" style="background:'+t.color+'">'+esc(initials)+'</div></div>'
-   +'<div class="st-id"><div class="st-name">'+esc(e.agent)+'</div><div class="st-team">'+esc(t.name)+'</div></div>'
-   +'<div class="st-meta">'+(e.tool?'<span class="tag">'+esc(e.tool)+'</span>':'')
-   +'<span class="elapsed" data-since="'+esc(e.ts)+'">'+Math.max(0,Math.round((Date.now()-Date.parse(e.ts))/1000))+'s</span></div></div>'
-   +(e.task?'<div class="task" title="'+esc(e.task)+'"><span class="task-l">Task</span>'+esc(e.task)+'</div>':'')
-   +'<div class="statusline"><span class="think"><i></i><i></i><i></i></span><span class="st-txt">'+esc(w.s[i%w.s.length])+'…</span></div>'
+  const seed=[...e.agent].reduce((a,c)=>a+c.charCodeAt(0),0);
+  const size=compact?76:big?128:104;
+  return '<div class="agent-node" data-key="'+esc(e.id||e.agent)+'" style="left:'+pos[0]+'%;top:'+pos[1]+'%;--tc:'+t.color+';animation-delay:'+(i*0.1)+'s">'
+   +'<div class="botwrap">'
+   +(bubble?'<div class="bubble" title="'+esc(bubble)+'"><span class="b-txt">'+esc(bubble)+'</span></div>'
+            :'<div class="bubble"><span class="b-txt">'+esc(w.s[i%w.s.length])+'…</span><span class="think"><i></i><i></i><i></i></span></div>')
+   +'<span style="display:inline-block;animation-delay:'+(i*0.55)+'s">'+robotSvg(t.color,seed,'work',size,false)+'</span></div>'
+   +'<div class="plate"><div class="p-name">'+esc(e.agent)+'</div><div class="p-team">'+esc(t.name)+'</div>'
+   +(e.task?'<div class="p-task" title="'+esc(e.task)+'">'+esc(e.task)+'</div>':'')
+   +'<div class="p-meta">'+(e.tool?'<span class="tag">'+esc(e.tool)+'</span>':'')
+   +'<span class="elapsed" data-since="'+esc(e.ts)+'">'+Math.max(0,Math.round((Date.now()-Date.parse(e.ts))/1000))+'s</span></div></div></div>';
+}
+function workCardHtml(e,i){
+  const t=teamOf(e.agent),w=WORK[t.id]||WORK_GENERIC;
+  return '<article class="workcard" data-key="'+esc(e.id||e.agent)+'" style="--tc:'+t.color+';animation-delay:'+(i*0.08)+'s">'
+   +'<div class="w-head"><span class="w-name">'+esc(e.agent)+'</span><span class="w-status">'+esc(w.s[i%w.s.length])+'…</span></div>'
    +'<div class="stream" aria-hidden="true"></div>'
-   +'<div class="checks">'+w.c.map(c=>'<div class="check"><span class="box"></span><span>'+esc(c)+'</span></div>').join('')+'</div>'
-   +'</article>';
+   +'<div class="checks">'+w.c.map(c=>'<div class="check"><span class="box"></span><span>'+esc(c)+'</span></div>').join('')+'</div></article>';
 }
 function buildScene(list){
-  const bubble=list.length>1?councilBubble():null;
+  const bubble=list.length?councilBubble():null;
   const sig=list.map(e=>(e.id||e.agent)+'|'+(e.task||'')).join(';')+'#'+(bubble||'');
   if(sig===scene.sig)return; /* same crew: keep DOM, timers and typewriters alive */
   scene.sig=sig;
   if(scene.timer){clearInterval(scene.timer);scene.timer=null;}
   if(scene.raf){cancelAnimationFrame(scene.raf);scene.raf=null;}
   scene.stations=[];scene.paths=[];scene.dispatchIdx=0;scene.nextDispatch=0;
-  const maestro='<div class="maestro"><div class="core"><div><div class="core-n">'+(list.length||80)+'</div>'
-   +'<div class="core-l">'+(list.length?'working':'agents')+'</div></div></div>'
-   +'<div><div class="m-name">conductor</div><div class="m-role">Maestro · dispatching</div></div>'
-   +'<div class="dispatch" id="dispatch">'+(list.length?'conductor → '+esc(list[0].agent)+' · task dispatched':'team at rest — 80 agents in 10 teams, ready when you are')+'</div></div>';
-  let body;
+  const compact=list.length>=5;
+  const bubbleIdx=list.length?Math.min(1,list.length-1):-1;
+  const usedCtx=new Set();
+  let ctxCounter=0;
+  const ctxAssign=list.map((e,i)=>{
+    if(i===bubbleIdx&&bubble)return 'council';
+    return ['tools','memory','files'][ctxCounter++%3];
+  });
+  const ctxFor=(e,i)=>ctxAssign[i];
+  ctxAssign.forEach(id=>usedCtx.add(id));
+  const ctxHtml=CTX_NODES.map(n=>'<div class="ctx '+n.pos+(usedCtx.has(n.id)?' active':'')+'" data-ctx="'+n.id+'" style="--cc:'+n.color+'">'
+    +'<div class="ctx-ic">'+n.icon+'</div><div class="ctx-l">'+n.label+'</div><div class="ctx-s">'+n.sub+'</div></div>').join('');
+  const conductor='<div class="conductor-node"><div class="botwrap">'
+    +'<span style="display:inline-block">'+robotSvg('#ffb547',7,list.length?'work':'think',compact?118:138,true)+'</span></div>'
+    +'<div class="plate"><div class="p-name">conductor</div><div class="p-role">Maestro</div>'
+    +'<div class="p-task">'+(list.length?'delegating to '+list.length+' agent'+(list.length>1?'s':''):'80 agents · 10 teams · standing by')+'</div></div></div>';
+  let agentsHtml='',stripHtml='';
   if(list.length){
-    const cls=list.length===1?' one':list.length>=5?' many':'';
-    body='<div class="stations'+cls+'">'+list.map((e,i)=>stationHtml(e,i,i===Math.min(1,list.length-1)?bubble:null)).join('')+'</div>';
+    const slots=slotsFor(list.length);
+    agentsHtml=list.map((e,i)=>agentNodeHtml(e,i,slots[i],i===bubbleIdx?bubble:null,compact,list.length===1)).join('');
+    stripHtml='<div class="workstrip'+(list.length===1?' one':'')+'">'+list.map((e,i)=>workCardHtml(e,i)).join('')+'</div>';
   }else{
-    const desks=[0,1,2].map(i=>{const t=S&&S.roster?S.roster[i*3]:null;
-      return '<article class="station empty-st" style="--tc:'+TEAM_COLORS[i*3]+';animation-delay:'+(i*0.09)+'s">'
-      +'<div class="st-head"><div class="avatarwrap"><svg viewBox="0 0 52 52"><circle cx="26" cy="26" r="23" fill="none" stroke="rgba(124,140,255,.25)" stroke-width="3" stroke-dasharray="5 7"/></svg>'
-      +'<div class="avatar">…</div></div><div class="st-id"><div class="st-name" style="color:var(--muted)">'+esc(t?t.name:'Legion team')+'</div>'
-      +'<div class="st-team">workstation</div></div><div class="st-meta"><span class="tag">idle</span></div></div>'
-      +'<div class="empty-stream"><span class="think"><i></i><i></i><i></i></span>awaiting task</div></article>';}).join('');
-    body='<div class="stations">'+desks+'</div>';
+    const teams=(S&&S.roster?S.roster:[]).filter((_,i)=>i%2===0).slice(0,5);
+    const slots=slotsFor(Math.max(teams.length,1));
+    agentsHtml=teams.map((t,i)=>'<div class="agent-node" style="left:'+slots[i][0]+'%;top:'+slots[i][1]+'%;--tc:'+TEAM_COLORS[(i*2)%TEAM_COLORS.length]+';animation-delay:'+(i*0.1)+'s">'
+      +'<div class="botwrap"><span class="zzz"><i>z</i><i>z</i></span>'
+      +'<span style="display:inline-block">'+robotSvg(TEAM_COLORS[(i*2)%TEAM_COLORS.length],i*7+3,'sleep',88,false)+'</span></div>'
+      +'<div class="plate"><div class="p-name" style="font-size:12px">'+esc(t.name)+'</div><div class="p-team">at rest · awaiting task</div></div></div>').join('');
   }
-  $('scene').innerHTML=maestro+body
-   +'<div class="floor-note">Tasks, timers and council verdicts are real event data. Status phrases and stream lines are ambient — they illustrate work in progress, not measured output.</div>';
-  /* wire up station state */
-  const els=document.querySelectorAll('#scene .station:not(.empty-st)');
+  $('scene').innerHTML='<div class="dispatch" id="dispatch"><span class="d-dot"></span><span id="dispatch-txt">'
+   +(list.length?'conductor → <b>'+esc(list[0].agent)+'</b> · task dispatched':'team at rest — say the word and the conductor wakes everyone')
+   +'</span></div>'
+   +'<div class="stage'+(compact?' compact':'')+'" id="stage"><svg class="wires" id="wires" aria-hidden="true"></svg>'
+   +ctxHtml+conductor+agentsHtml+'</div>'
+   +stripHtml
+   +'<div class="floor-note">Tasks, timers and council verdicts are real event data. Robot status phrases and stream lines are ambient — they illustrate work in progress, not measured output.</div>';
+  const cards=document.querySelectorAll('#scene .workcard');
+  const nodes=document.querySelectorAll('#scene .agent-node[data-key]');
   list.forEach((e,i)=>{
     const t=teamOf(e.agent),w=WORK[t.id]||WORK_GENERIC;
     const hash=[...e.agent].reduce((a,c)=>a+c.charCodeAt(0),0);
     const ambient=w.l.map((_,k)=>w.l[(k+hash)%w.l.length]);
-    const st={e,el:els[i],work:w,queue:realLines(e).concat(ambient),qi:0,char:0,pauseUntil:0,
+    const st={e,el:cards[i],nodeEl:nodes[i],ctx:ctxFor(e,i),work:w,
+      queue:realLines(e).concat(ambient),qi:0,char:0,pauseUntil:0,
       statusIdx:i%w.s.length,nextStatus:performance.now()+2600+i*700,done:-1,
-      streamEl:els[i].querySelector('.stream'),statusEl:els[i].querySelector('.st-txt'),
-      checkEls:[...els[i].querySelectorAll('.check')]};
+      streamEl:cards[i].querySelector('.stream'),
+      statusEl:cards[i].querySelector('.w-status'),
+      bubbleEl:(i===bubbleIdx&&bubble)?null:nodes[i].querySelector('.bubble .b-txt'),
+      checkEls:[...cards[i].querySelectorAll('.check')]};
     scene.stations.push(st);
     if(REDUCED){for(let k=0;k<4;k++)pushLine(st,st.queue[k%st.queue.length],true);st.qi=4;}
-    else{ambient.slice(-3).forEach(l=>pushLine(st,l,true));pushLine(st,st.queue[0],false);st.qi=1;}
+    else{ambient.slice(-2).forEach(l=>pushLine(st,l,true));pushLine(st,st.queue[0],false);st.qi=1;}
   });
   updateChecks(true);
   buildPackets();
-  if(!REDUCED&&list.length){
-    scene.timer=setInterval(sceneTick,48);
+  if(!REDUCED){
+    if(list.length)scene.timer=setInterval(sceneTick,48);
     const loop=now=>{if(!document.hidden&&view==='overview')movePackets(now);scene.raf=requestAnimationFrame(loop);};
     scene.raf=requestAnimationFrame(loop);
   }
@@ -674,7 +807,7 @@ function pushLine(st,text,complete){
   d.querySelector('.txt').textContent=complete?(m?text.slice(m[0].length):text):'';
   st.streamEl.appendChild(d);
   const lines=[...st.streamEl.children];
-  while(lines.length>5){lines[0].remove();lines.shift();}
+  while(lines.length>3){lines[0].remove();lines.shift();}
   lines.forEach((l,i)=>{l.classList.toggle('older',i<lines.length-3);l.classList.toggle('old',i===lines.length-3);});
   st.lineEl=d;st.lineText=m?text.slice(m[0].length):text;st.char=complete?st.lineText.length:0;
 }
@@ -698,9 +831,11 @@ function sceneTick(){
     if(now>=st.nextStatus){
       st.nextStatus=now+2800+Math.random()*900;
       st.statusIdx=(st.statusIdx+1)%st.work.s.length;
-      st.statusEl.classList.add('swap');
       const txt=st.work.s[st.statusIdx]+'…';
-      setTimeout(()=>{st.statusEl.textContent=txt;st.statusEl.classList.remove('swap');},220);
+      for(const el of [st.statusEl,st.bubbleEl])if(el){
+        el.classList.add('swap');
+        setTimeout(()=>{el.textContent=txt;el.classList.remove('swap');},220);
+      }
     }
     if(now<st.pauseUntil)continue;
     if(st.char<st.lineText.length){
@@ -714,47 +849,75 @@ function sceneTick(){
     }
   }
   updateChecks(false);
-  const disp=$('dispatch');
+  const disp=$('dispatch-txt');
   if(disp&&scene.stations.length&&now>=scene.nextDispatch){
     scene.nextDispatch=now+3400;
     const st=scene.stations[scene.dispatchIdx%scene.stations.length];
     const outbound=scene.dispatchIdx%2===0;
     scene.dispatchIdx++;
-    disp.style.opacity='0';
+    const wrap=$('dispatch');if(wrap)wrap.style.opacity='.35';
     setTimeout(()=>{disp.innerHTML=outbound
       ?'conductor → <b>'+esc(st.e.agent)+'</b> · task dispatched'
       :'<b>'+esc(st.e.agent)+'</b> → conductor · working…';
-      disp.style.opacity='1';},240);
+      if(wrap)wrap.style.opacity='1';},240);
   }
 }
-/* task packets: maestro -> station (amber), station -> maestro (team color) */
+/* dashed diagram wires + task packets: conductor <-> agents, agents <-> context */
 function buildPackets(){
-  const wires=$('wires'),floor=$('floor');
-  wires.innerHTML='';scene.paths=[];
-  if(!scene.stations.length||!floor.clientWidth)return;
+  const wires=$('wires'),stage=$('stage');
+  scene.paths=[];
+  if(!wires||!stage||!stage.clientWidth)return;
+  wires.innerHTML='';
+  if(window.innerWidth<=820)return; /* stacked layout: no wires */
   const NS='http://www.w3.org/2000/svg';
-  const fr=floor.getBoundingClientRect();
-  const core=floor.querySelector('.core').getBoundingClientRect();
-  const x0=core.left-fr.left+core.width/2,y0=core.top-fr.top+core.height/2;
-  wires.setAttribute('viewBox','0 0 '+floor.clientWidth+' '+floor.clientHeight);
-  scene.stations.forEach((st,i)=>{
-    const av=st.el.querySelector('.avatarwrap').getBoundingClientRect();
-    const x1=av.left-fr.left+av.width/2,y1=av.top-fr.top+av.height/2;
-    const mx=(x0+x1)/2,my=Math.min(y0,y1)-34-Math.abs(x1-x0)*0.06;
+  const sr=stage.getBoundingClientRect();
+  const center=el=>{const r=el.getBoundingClientRect();return [r.left-sr.left+r.width/2,r.top-sr.top+r.height/2];};
+  wires.setAttribute('viewBox','0 0 '+stage.clientWidth+' '+stage.clientHeight);
+  const defs=document.createElementNS(NS,'defs');
+  defs.innerHTML='<marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#9aa3d6"/></marker>';
+  wires.appendChild(defs);
+  const cond=stage.querySelector('.conductor-node .botwrap');
+  if(!cond)return;
+  const [x0,y0]=center(cond);
+  const wire=(x1,y1,x2,y2,color,cls)=>{
+    const mx=(x1+x2)/2,my=(y1+y2)/2-Math.abs(x2-x1)*0.08-8;
     const path=document.createElementNS(NS,'path');
-    path.setAttribute('d','M'+x0+' '+y0+' Q'+mx+' '+my+' '+x1+' '+y1);
-    path.setAttribute('stroke',teamOf(st.e.agent).color);
+    path.setAttribute('d','M'+x1+' '+y1+' Q'+mx+' '+my+' '+x2+' '+y2);
+    path.setAttribute('stroke',color);
+    if(cls)path.setAttribute('class',cls);
+    path.setAttribute('marker-end','url(#arr)');
     wires.appendChild(path);
+    return path;
+  };
+  const packet=(path,color,offset,speed)=>{
     const halo=document.createElementNS(NS,'circle');halo.setAttribute('r','8');halo.setAttribute('opacity','.28');
     const dot=document.createElementNS(NS,'circle');dot.setAttribute('r','3.6');
     wires.appendChild(halo);wires.appendChild(dot);
-    scene.paths.push({path,halo,dot,len:path.getTotalLength(),color:teamOf(st.e.agent).color,offset:i*0.85});
-  });
+    scene.paths.push({path,halo,dot,len:path.getTotalLength(),color,offset,speed:speed||4.4});
+  };
+  if(scene.stations.length){
+    scene.stations.forEach((st,i)=>{
+      const bot=st.nodeEl.querySelector('.botwrap');
+      const [x1,y1]=center(bot);
+      const color=teamOf(st.e.agent).color;
+      packet(wire(x0,y0,x1,y1,color,''),color,i*0.85,4.4);
+      const ctxEl=stage.querySelector('[data-ctx="'+st.ctx+'"]');
+      if(ctxEl){const [cx,cy]=center(ctxEl);
+        const node=CTX_NODES.find(n=>n.id===st.ctx);
+        packet(wire(x1,y1,cx,cy,node?node.color:'#9aa3d6','ctxwire'),node?node.color:'#9aa3d6',i*0.85+2.1,5.6);}
+    });
+  }else{
+    /* at rest: faint wires from conductor to the sleeping teams */
+    stage.querySelectorAll('.agent-node .botwrap').forEach((bot,i)=>{
+      const [x1,y1]=center(bot);
+      packet(wire(x0,y0,x1,y1,'#5a63b8','ctxwire'),'#5a63b8',i*1.3,7);
+    });
+  }
 }
 function movePackets(now){
   const t=now/1000;
   for(const p of scene.paths){
-    const cyc=((t+p.offset)%4.4)/4.4;
+    const cyc=((t+p.offset)%p.speed)/p.speed;
     let f=null,outbound=true;
     if(cyc<0.36){const q=cyc/0.36;f=q*q*(3-2*q);}
     else if(cyc<0.52){f=1;}
