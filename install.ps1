@@ -4,7 +4,7 @@
 $ErrorActionPreference = 'Stop'
 $RepoUrl = if ($env:LEGION_REPO) { $env:LEGION_REPO } else { 'https://github.com/Gleysonp-Dev/legion-ai.git' }
 $Dest    = if ($env:LEGION_DIR)  { $env:LEGION_DIR }  else { Join-Path $HOME '.legion\repo' }
-$Ref     = if ($env:LEGION_REF)  { $env:LEGION_REF }  else { 'v2.4.0' }
+$Ref     = if ($env:LEGION_REF)  { $env:LEGION_REF }  else { 'v2.4.1' }
 
 if (-not (Get-Command git  -ErrorAction SilentlyContinue)) { Write-Host 'Legion needs git: https://git-scm.com/download/win'; exit 1 }
 if (-not (Get-Command node -ErrorAction SilentlyContinue)) { Write-Host 'Legion needs Node.js 18+: https://nodejs.org'; exit 1 }

@@ -5,7 +5,7 @@
 set -e
 REPO_URL="${LEGION_REPO:-https://github.com/Gleysonp-Dev/legion-ai.git}"
 DEST="${LEGION_DIR:-$HOME/.legion/repo}"
-REF="${LEGION_REF:-v2.4.0}"
+REF="${LEGION_REF:-v2.4.1}"
 
 command -v git  >/dev/null 2>&1 || { echo "Legion needs git: https://git-scm.com/downloads"; exit 1; }
 command -v node >/dev/null 2>&1 || { echo "Legion needs Node.js 18+: https://nodejs.org"; exit 1; }

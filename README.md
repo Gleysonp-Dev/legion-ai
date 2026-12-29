@@ -151,7 +151,7 @@ npm run dashboard                                   # from the legion-ai folder,
 
 <p align="center"><img src="assets/mission-control.png" alt="Legion Mission Control dashboard" width="900"></p>
 
-A local page (127.0.0.1 only, behind a per-run access token in the URL it prints, nothing leaves your computer) that updates live — fed by hooks in Claude Code and Cursor, by Codex's own session logs (read automatically while the dashboard is open — agents, your prompts, approvals/corrections and cost), and by Gemini CLI's chat logs (`~/.gemini/tmp/*/chats`, read the same way): agents working right now, activity feed, token cost per agent, team scoreboard, council verdicts, lessons and memory.
+A local app (127.0.0.1 only, behind a per-run access token in the URL it prints, nothing leaves your computer) that updates live — fed by hooks in Claude Code and Cursor, by Codex's own session logs (read automatically while the dashboard is open — agents, your prompts, approvals/corrections and cost), and by Gemini CLI's chat logs (`~/.gemini/tmp/*/chats`, read the same way). Five views: **Overview** — a living scene where the agents working right now appear as animated robot characters around the conductor, wired to Council/Tools/Memory/Files nodes, plus KPIs and a runs/tokens chart; **Agents** — the full 80-agent roster by team, with search and live/recent/never-used status; **Activity** — a filterable event timeline; **Council** — verdict history; **Memory** — lessons, rules and the team scoreboard. Tasks, timers and verdicts are real data; the robots' status lines and speech bubbles are ambient flavor, labeled as such in the page footer.
 
 ## 🗺️ Playbooks
 
